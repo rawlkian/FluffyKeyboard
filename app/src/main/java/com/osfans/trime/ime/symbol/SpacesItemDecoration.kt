@@ -17,9 +17,11 @@ class SpacesItemDecoration(
         parent: RecyclerView,
         state: RecyclerView.State,
     ) = outRect.run {
+        // 顶部不留间距：首行紧贴标签栏下沿，保证标签栏上下留白对称；
+        // 行间距由上一行的 bottom 承担，整体网格节奏不变
         left = space
-        top = space
+        top = 0
         right = space
-        bottom = space
+        bottom = space * 2
     }
 }

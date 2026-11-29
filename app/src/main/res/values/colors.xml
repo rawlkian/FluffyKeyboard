@@ -21,5 +21,15 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <color name="colorAccent">#009BD1</color>  <!-- 浅强调色 -->
     <color name="colorAccentDark">#317086</color> <!-- 深强调色 -->
 
-    <color name="toolbarForegroundColor">#FFFFFF</color>  <!-- 工具栏前景色 -->
+    <color name="toolbarForegroundColor">#4A4F54</color>  <!-- 工具栏前景色 -->
+
+    <!-- 3DS 风格：银灰底 + 白色键帽面 + 深灰文字 + 蓝色强调 -->
+    <color name="fk_back">#F3F4F5</color>
+    <color name="fk_bar">#FBFBFC</color>
+    <color name="fk_text">#4A4F54</color>
+    <color name="fk_text_secondary">#8A9197</color>
+    <color name="fk_border">#C4C9CE</color>
+    <color name="fk_blue">#3E8ED6</color>
+    <color name="fk_blue_pressed">#2F7BBE</color>
+    <color name="fk_blue_soft">#E3F0FB</color>
 </resources>

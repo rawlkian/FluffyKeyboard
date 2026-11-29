@@ -31,6 +31,9 @@ abstract class PreferenceDelegateFragment(
 
     open fun onPreferenceUiCreated(screen: PreferenceScreen) {}
 
+    /** 不在界面上展示的设置项（功能仍保留）。 */
+    open fun hiddenPreferenceKeys(): Set<String> = emptySet()
+
     @CallSuper
     override fun onCreatePreferences(
         savedInstanceState: Bundle?,
@@ -41,6 +44,9 @@ abstract class PreferenceDelegateFragment(
             preferenceManager.createPreferenceScreen(preferenceManager.context).also { screen ->
                 preferenceProvider.createUi(screen)
                 onPreferenceUiCreated(screen)
+                hiddenPreferenceKeys().forEach { key ->
+                    screen.findPreference<Preference>(key)?.let { screen.removePreference(it) }
+                }
             }
     }
 

@@ -7,6 +7,7 @@ package com.osfans.trime.ime.core
 
 import android.annotation.SuppressLint
 import android.app.Dialog
+import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -14,10 +15,14 @@ import android.graphics.RectF
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
 import android.view.InputDevice
 import android.view.KeyCharacterMap
+import com.osfans.trime.BuildConfig
+import java.io.File
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -78,6 +83,15 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     private var inputView: InputView? = null
     private var candidatesView: CandidatesView? = null
     private val navBarManager = NavigationBarManager()
+    private var presentation: KeyboardPresentation? = null
+    private var presentationRetry = 0
+
+    /** 键盘是否渲染在副屏 Presentation 里（否则是单屏普通 IME 窗口）。 */
+    val isKeyboardOnSecondaryDisplay: Boolean
+        get() = presentation != null
+    private var forceNormalMode = false
+    private var modeSwitchedAt = 0L
+    private var lastEditorInfo: EditorInfo? = null
     private val inputDeviceManager = InputDeviceManager { useVirtualKeyboard, useCandidatesView ->
         postRimeJob {
             setCandidatePagingMode(useCandidatesView)
@@ -89,6 +103,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         }
     }
     private val rimeIntentReceiver = RimeIntentReceiver()
+    private var debugReceiver: BroadcastReceiver? = null
 
     private var lastCommittedText: String = ""
 
@@ -178,6 +193,74 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             intentFilter,
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
+        if (BuildConfig.DEBUG) {
+            val filter = IntentFilter("com.osfans.trime.debug.SNAPSHOT")
+            filter.addAction("com.osfans.trime.debug.SELECT_SCHEMA")
+            val receiver =
+                object : android.content.BroadcastReceiver() {
+                    override fun onReceive(
+                        context: android.content.Context,
+                        intent: android.content.Intent,
+                    ) {
+                        when (intent.action) {
+                            "com.osfans.trime.debug.SNAPSHOT" -> {
+                                val file = presentation?.saveSnapshot()
+                                    ?: inputView?.takeIf { it.width > 0 && it.height > 0 }?.let { v ->
+                                        Timber.i(
+                                            "InputView snapshot ${v.width}x${v.height} " +
+                                                "keyboardView=${(v as? InputView)?.keyboardView?.height} " +
+                                                "window=${v.parent?.let { (it as? View)?.height }}",
+                                        )
+                                        val bmp =
+                                            android.graphics.Bitmap.createBitmap(
+                                                v.width,
+                                                v.height,
+                                                android.graphics.Bitmap.Config.ARGB_8888,
+                                            )
+                                        v.draw(android.graphics.Canvas(bmp))
+                                        val out = File(cacheDir, "inputview_snapshot.png")
+                                        out.outputStream().use {
+                                            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                                        }
+                                        out
+                                    }
+                                Timber.i("Presentation snapshot saved: $file")
+                                // 对话框是独立窗口，单独渲染一份便于检查
+                                showingDialog?.window?.decorView?.let { deco ->
+                                    if (deco.width > 0 && deco.height > 0) {
+                                        val bmp =
+                                            android.graphics.Bitmap.createBitmap(
+                                                deco.width,
+                                                deco.height,
+                                                android.graphics.Bitmap.Config.ARGB_8888,
+                                            )
+                                        deco.draw(android.graphics.Canvas(bmp))
+                                        val out = File(cacheDir, "dialog_snapshot.png")
+                                        out.outputStream().use {
+                                            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                                        }
+                                        Timber.i("Dialog snapshot saved: $out")
+                                    }
+                                }
+                            }
+
+                            "com.osfans.trime.debug.SELECT_SCHEMA" -> {
+                                val id = intent.getStringExtra("id") ?: return
+                                postRimeJob {
+                                    Timber.i("Debug select schema '$id' -> ${selectSchema(id)}")
+                                }
+                            }
+                        }
+                    }
+                }
+            debugReceiver = receiver
+            ContextCompat.registerReceiver(
+                this,
+                receiver,
+                filter,
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+        }
     }
 
     override fun onCreate() {
@@ -200,6 +283,10 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
                 ThemeManager.init(resources.configuration)
                 ThemeManager.addOnChangedListener(onThemeChangeListener)
                 ColorManager.addOnChangedListener(onColorChangeListener)
+                // 冷启动时 onStartInput 可能早于主题就绪，就绪后补建副屏键盘
+                if (presentation == null && hasEditableInput() && shouldUseSecondaryPresentation()) {
+                    ensureSecondaryPresentation(startInput = true)
+                }
             }
         }
         InputFeedbackManager.init(this)
@@ -303,10 +390,195 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
 
     private fun replaceInputView(scope: ThemeScope): InputView {
         val newInputView = InputView(this, rime, scope)
-        setInputView(newInputView)
+        val target = presentation
+        if (target != null) {
+            target.setKeyboardView(newInputView)
+        } else {
+            setInputView(newInputView)
+        }
         inputDeviceManager.setInputView(newInputView)
         inputView = newInputView
         return newInputView
+    }
+
+    private fun hasEditableInput(): Boolean {
+        val info = lastEditorInfo ?: currentInputEditorInfo ?: return false
+        return info.inputType and InputType.TYPE_MASK_CLASS != InputType.TYPE_NULL
+    }
+
+    /**
+     * 焦点输入框所在显示器。系统没有公开 API：
+     * API 34+ 反射 getImeDisplayId()，更早版本反射隐藏的 getCurTokenDisplayId()；
+     * 都失败时按主屏处理（保持旧的 Presentation 行为）。
+     */
+    @SuppressLint("PrivateApi")
+    private fun editorDisplayId(): Int {
+        if (Build.VERSION.SDK_INT >= 34) {
+            runCatching {
+                return InputMethodService::class.java
+                    .getMethod("getImeDisplayId")
+                    .invoke(this) as Int
+            }.onFailure { Timber.w("getImeDisplayId unavailable: $it") }
+        }
+        runCatching {
+            val result = InputMethodService::class.java
+                .getDeclaredMethod("getCurTokenDisplayId")
+                .invoke(this) as Int
+            Timber.d("getCurTokenDisplayId -> $result")
+            return result
+        }.onFailure { Timber.w("getCurTokenDisplayId unavailable: $it") }
+        return android.view.Display.DEFAULT_DISPLAY
+    }
+
+    /**
+     * 输入框在下屏时，系统会把 IME 窗口直接摆到下屏，用普通键盘即可；
+     * 只有输入框在上屏时才需要把键盘投到副屏的 Presentation 里。
+     */
+    private fun shouldUseSecondaryPresentation(): Boolean {
+        if (forceNormalMode) return false
+        val secondary = SecondaryDisplay.find(this) ?: return false
+        // 本 ROM 没有可用的输入框显示器 API：若 IME 窗口已被系统摆到副屏，
+        // 说明输入框就在下屏，用普通窗口即可，别再叠一层全屏 Presentation。
+        if (imeWindowDisplayId() == secondary.displayId) return false
+        // 显示器未知（-1）时按旧行为走 Presentation，避免上屏输入突然失去键盘
+        return editorDisplayId() != secondary.displayId
+    }
+
+    private fun imeWindowDisplayId(): Int? =
+        runCatching { decorView?.display?.displayId }.getOrNull()
+
+    private var modeVerifyAttempts = 0
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private val modeVerifyTask =
+        object : Runnable {
+            override fun run() {
+                verifyKeyboardWindowDisplay()
+                modeVerifyAttempts++
+                if (modeVerifyAttempts < 12) uiHandler.postDelayed(this, 250)
+            }
+        }
+
+    /**
+     * 等 IME 窗口挂到屏幕后按实际落点校正模式。
+     * 本 ROM 反射拿不到输入框所在显示器，窗口落点是最可靠的信号。
+     */
+    private fun scheduleModeVerification() {
+        uiHandler.removeCallbacks(modeVerifyTask)
+        modeVerifyAttempts = 0
+        uiHandler.postDelayed(modeVerifyTask, 150)
+    }
+
+    /**
+     * 兜底：按 IME 窗口实际落点纠正模式。
+     * 反射拿不到 token 显示器时，如果窗口被系统摆到了副屏，
+     * 说明输入框就在下屏，撤掉 Presentation 改走普通窗口；切回主屏时恢复。
+     */
+    private fun verifyKeyboardWindowDisplay() {
+        val secondary = SecondaryDisplay.find(this) ?: return
+        val winDisplay = imeWindowDisplayId() ?: return
+        val onSecondary = winDisplay == secondary.displayId
+        val now = SystemClock.uptimeMillis()
+        if (onSecondary && !forceNormalMode) {
+            forceNormalMode = true
+            modeSwitchedAt = now
+            Timber.i("IME window on display $winDisplay; fall back to normal keyboard mode")
+            dismissPresentation()
+            val scope = themeScope ?: return
+            replaceInputViews(scope)
+            currentInputEditorInfo?.let { inputView?.startInput(it, false) }
+            if (runCatching { !isInputViewShown() }.getOrDefault(false)) {
+                // 系统可能已经认为键盘收起（应用自带副屏窗口时常见），补一次展示
+                requestShowSelf(0)
+            }
+        } else if (!onSecondary && forceNormalMode && now - modeSwitchedAt > 1500) {
+            forceNormalMode = false
+            modeSwitchedAt = now
+            Timber.i("IME window back on display $winDisplay; restore presentation mode")
+            ensureSecondaryPresentation(startInput = true)
+        }
+    }
+
+    private fun dismissPresentation() {
+        val target = presentation ?: return
+        target.dismiss()
+        presentation = null
+        presentationRetry = 0
+        // 旧 InputView 随 Presentation 一起被移除，普通窗口模式需要重建
+        inputView = null
+    }
+
+    /**
+     * 3DS 风格：把 InputView 放进副屏 Presentation。
+     * 该 ROM 在切换输入法后可能仍认为键盘"已显示"，onStartInputView 不会触发，
+     * 所以在 onStartInput 里也要保证面板已展示。
+     */
+    private fun ensureSecondaryPresentation(
+        restarting: Boolean = false,
+        startInput: Boolean = false,
+    ) {
+        if (!hasEditableInput()) {
+            Timber.d("ensurePresentation: no editable input")
+            return
+        }
+        if (!shouldUseSecondaryPresentation()) {
+            // 输入框在下屏：系统会在下屏直接展示 IME 窗口，撤掉 Presentation
+            Timber.d("ensurePresentation: editor on secondary display, use normal IME window")
+            dismissPresentation()
+            return
+        }
+        val scope = themeScope
+        val display = SecondaryDisplay.find(this)
+        if (scope == null || display == null) {
+            // 冷启动竞态：主题/Rime/副屏尚未就绪，稍后重试直到面板建好
+            if (presentationRetry < 25) {
+                presentationRetry++
+                Timber.d("ensurePresentation: retry $presentationRetry scope=$scope display=$display")
+                decorView?.postDelayed({ ensureSecondaryPresentation(restarting, startInput) }, 200)
+            }
+            return
+        }
+        var target = presentation
+        if (target == null) {
+            target = KeyboardPresentation(this, display)
+            presentation = target
+            Timber.i("Presentation for display ${display.displayId} created")
+        }
+        val active = target ?: return
+        if (!active.isShowing) {
+            val shown = runCatching { active.show() }.isSuccess
+            if (!shown) {
+                Timber.w("Failed to show keyboard presentation")
+                presentation = null
+                return
+            }
+            Timber.i("Keyboard presentation shown")
+        }
+        presentationRetry = 0
+        if (!active.hasKeyboardView) {
+            // 冷启动竞态：InputView 可能先挂到了焦点屏的窗口上，必须搬进 Presentation
+            val existing = inputView
+            if (existing != null) {
+                active.setKeyboardView(existing)
+                existing.refreshKeyboardForMode()
+            } else {
+                replaceInputViews(scope)
+            }
+        }
+        if (startInput) {
+            currentInputEditorInfo?.let { inputView?.startInput(it, restarting) }
+        }
+        // 窗口挂到屏幕之后再校正模式（多屏定位兜底）
+        scheduleModeVerification()
+    }
+
+    override fun requestHideSelf(flags: Int) {
+        // Presentation 是独立窗口，IMMS 收普通键盘时不会连它一起收，这里主动收掉
+        hideSecondaryPresentation()
+        super.requestHideSelf(flags)
+    }
+
+    private fun hideSecondaryPresentation() {
+        presentation?.hide()
     }
 
     private fun replaceCandidateView(scope: ThemeScope): CandidatesView {
@@ -331,6 +603,8 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onDestroy() {
+        presentation?.dismiss()
+        presentation = null
         InputFeedbackManager.destroy()
         inputView = null
         recreateInputViewPrefs.forEach {
@@ -341,6 +615,8 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         ColorManager.removeOnChangedListener(onColorChangeListener)
         super.onDestroy()
         unregisterReceiver(rimeIntentReceiver)
+        debugReceiver?.let { unregisterReceiver(it) }
+        debugReceiver = null
         RimeDaemon.destroySession(javaClass.name)
     }
 
@@ -477,6 +753,17 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     private val inputViewLocation = intArrayOf(0, 0)
 
     override fun onComputeInsets(outInsets: Insets) {
+        if (presentation != null) {
+            // 键盘在副屏，焦点屏完全不需要让位
+            val h = decorView.height
+            outInsets.apply {
+                contentTopInsets = h
+                visibleTopInsets = h
+                touchableInsets = Insets.TOUCHABLE_INSETS_REGION
+                touchableRegion.setEmpty()
+            }
+            return
+        }
         if (inputDeviceManager.useVirtualKeyboard) {
             inputView?.keyboardView?.getLocationInWindow(inputViewLocation)
             outInsets.apply {
@@ -502,11 +789,20 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     fun superEvaluateInputViewShown() = super.onEvaluateInputViewShown()
 
     override fun onCreateInputView(): View? {
-        Timber.d("onCreateInputView")
+        Timber.i("onCreateInputView: editorDisplay=${editorDisplayId()} usePresentation=${shouldUseSecondaryPresentation()}")
         val scope = themeScope
         if (scope == null) {
             Timber.w("ThemeScope is not ready yet; deferring input view creation")
             return null
+        }
+        if (shouldUseSecondaryPresentation()) {
+            ensureSecondaryPresentation()
+            if (presentation != null) {
+                // 键盘在副屏，焦点屏只需要一个占位窗口
+                return FrameLayout(this)
+            }
+        } else {
+            dismissPresentation()
         }
         replaceInputViews(scope)
         // We will call `setInputView` by ourselves. This is fine.
@@ -515,12 +811,20 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
 
     override fun setInputView(view: View) {
         super.setInputView(view)
+        if (presentation != null) {
+            // 副屏模式下焦点屏的 IME 窗口保持零高，避免把应用内容顶起
+            view.updateLayoutParams<ViewGroup.LayoutParams> {
+                height = 0
+            }
+            return
+        }
         val inputArea = contentView.findViewById<FrameLayout>(android.R.id.inputArea)
+        // 下屏普通模式下窗口只占键盘高度，别把应用内容整屏盖住
         inputArea.updateLayoutParams<ViewGroup.LayoutParams> {
-            height = ViewGroup.LayoutParams.MATCH_PARENT
+            height = ViewGroup.LayoutParams.WRAP_CONTENT
         }
         view.updateLayoutParams<ViewGroup.LayoutParams> {
-            height = ViewGroup.LayoutParams.MATCH_PARENT
+            height = ViewGroup.LayoutParams.WRAP_CONTENT
         }
     }
 
@@ -529,6 +833,10 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         isFullscreen: Boolean,
         isCandidatesOnly: Boolean,
     ) {
+        if (presentation != null) {
+            win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            return
+        }
         win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     }
 
@@ -538,6 +846,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     ) {
         composingText = ""
         Timber.d("onStartInput: restarting=$restarting")
+        lastEditorInfo = attribute
         val isNullType = attribute.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_NULL
         postRimeJob {
             if (restarting) {
@@ -545,6 +854,19 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
                 clearComposition()
             }
             setNullInputType(isNullType)
+        }
+        if (SecondaryDisplay.find(this) != null) {
+            if (shouldUseSecondaryPresentation()) {
+                ensureSecondaryPresentation(restarting, startInput = true)
+            } else {
+                // 输入框在下屏：撤掉 Presentation，普通 IME 窗口接管
+                dismissPresentation()
+                val scope = themeScope
+                if (scope != null && inputView?.parent == null) {
+                    replaceInputViews(scope)
+                }
+            }
+            scheduleModeVerification()
         }
     }
 
@@ -574,9 +896,23 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         }
         val (useVirtualKeyboard, useCandidatesView) =
             inputDeviceManager.evaluateOnStartInputView(attribute, this)
-        if (useVirtualKeyboard) {
+        val usePresentation = shouldUseSecondaryPresentation()
+        if (!usePresentation) {
+            dismissPresentation()
+        }
+        if (!usePresentation && useVirtualKeyboard) {
+            val scope = themeScope
+            if (scope != null && inputView?.parent == null) {
+                // 模式切换后 InputView 可能缺失（旧视图随 Presentation 销毁）
+                replaceInputViews(scope)
+            }
             inputView?.startInput(attribute, restarting)
         }
+        if (usePresentation) {
+            ensureSecondaryPresentation(restarting, startInput = presentation == null)
+        }
+        // 窗口挂到屏幕上之后再校正一次模式（多屏定位兜底）
+        scheduleModeVerification()
         if (useCandidatesView) {
             if (currentInputConnection?.monitorCursorAnchor() != true) {
                 if (!decorLocationUpdated) {
@@ -604,6 +940,12 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             clearComposition()
         }
         InputFeedbackManager.finishInput()
+        hideSecondaryPresentation()
+    }
+
+    override fun onFinishInput() {
+        hideSecondaryPresentation()
+        super.onFinishInput()
     }
 
     fun commitText(text: String) {
@@ -1005,13 +1347,19 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
 
     fun showDialog(dialog: Dialog) {
         showingDialog?.dismiss()
+        // 键盘在副屏 Presentation 里时，对话框必须挂到该窗口，否则 token 无效
+        val targetToken =
+            presentation?.takeIf { it.isShowing }?.windowToken
+                ?: decorView.windowToken
         dialog.window?.also {
             it.attributes.apply {
-                token = decorView.windowToken
+                token = targetToken
                 type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG
             }
             it.addFlags(
-                WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM or WindowManager.LayoutParams.FLAG_DIM_BEHIND,
+                // 对话框在副屏抢焦点会让 IMMS 关闭输入会话，改为不可获焦、可触摸
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_DIM_BEHIND,
             )
             it.setDimAmount(styledFloat(android.R.attr.backgroundDimAmount))
         }

@@ -59,9 +59,9 @@ class LiquidLayout(
                     Array(fixedKeys.size) { index ->
                         val presetKeyName = fixedKeys[index]
                         val presetKey = theme.presetKeys[presetKeyName]
-                        val ui = LiquidItemUi(context, scope)
+                        val ui = LiquidItemUi(context, scope, barStyle = true)
                         fixedKeyItems += ui
-                        ui.mainText.text = presetKey?.label ?: ""
+                        ui.setLabel(presetKey?.label ?: "")
                         ui.root.apply {
                             isRepeatable = presetKey?.repeatable ?: false
                             onClick = {
@@ -104,7 +104,7 @@ class LiquidLayout(
                         btns.forEachIndexed { i, btn ->
                             add(
                                 btn,
-                                lParams(wrapContent, matchConstraints) {
+                                lParams(0, dp(theme.liquidKeyboard.keyHeight)) {
                                     if (i == 0) {
                                         startOfParent()
                                     } else {
@@ -127,9 +127,13 @@ class LiquidLayout(
 
     val recyclerView =
         recyclerView {
+            // 主题界面不出现原生滚动条/过卷光效
+            isVerticalScrollBarEnabled = false
+            overScrollMode = android.view.View.OVER_SCROLL_NEVER
             val space = dp(theme.liquidKeyboard.marginX.toInt())
             addItemDecoration(SpacesItemDecoration(space))
-            setPadding(space)
+            // 上下不留 padding，首行间距交给标签栏、末行间距交给 ItemDecoration
+            setPadding(space, 0, space, 0)
         }
 
     val root = view(::FrameLayout) {
@@ -144,17 +148,20 @@ class LiquidLayout(
                 add(
                     root,
                     lParams {
-                        centerHorizontally()
                         topToBottomOf(fixedKeyBar)
                         bottomOfParent()
+                        startOfParent()
+                        endOfParent()
                     },
                 )
                 add(
                     fixedKeyBar,
-                    lParams(wrapContent, wrapContent) {
-                        centerHorizontally()
+                    // Wrap width collapses because the inner chain is 0-width; pin to parent edges.
+                    lParams(matchConstraints, wrapContent) {
                         topOfParent()
                         bottomToTopOf(root)
+                        startOfParent()
+                        endOfParent()
                     },
                 )
             }
@@ -163,17 +170,19 @@ class LiquidLayout(
                 add(
                     root,
                     lParams {
-                        centerHorizontally()
                         topOfParent()
                         bottomToTopOf(fixedKeyBar)
+                        startOfParent()
+                        endOfParent()
                     },
                 )
                 add(
                     fixedKeyBar,
-                    lParams(wrapContent, wrapContent) {
-                        centerHorizontally()
+                    lParams(matchConstraints, wrapContent) {
                         topToBottomOf(root)
                         bottomOfParent()
+                        startOfParent()
+                        endOfParent()
                     },
                 )
             }
@@ -182,17 +191,19 @@ class LiquidLayout(
                 add(
                     root,
                     lParams {
-                        centerVertically()
                         startToEndOf(fixedKeyBar)
                         endOfParent()
+                        topOfParent()
+                        bottomOfParent()
                     },
                 )
                 add(
                     fixedKeyBar,
                     lParams(wrapContent, matchConstraints) {
-                        centerVertically()
                         startOfParent()
                         endToStartOf(root)
+                        topOfParent()
+                        bottomOfParent()
                     },
                 )
             }
@@ -201,17 +212,19 @@ class LiquidLayout(
                 add(
                     root,
                     lParams {
-                        centerVertically()
                         startOfParent()
                         endToStartOf(fixedKeyBar)
+                        topOfParent()
+                        bottomOfParent()
                     },
                 )
                 add(
                     fixedKeyBar,
                     lParams(wrapContent, matchConstraints) {
-                        centerVertically()
                         startToEndOf(root)
                         endOfParent()
+                        topOfParent()
+                        bottomOfParent()
                     },
                 )
             }

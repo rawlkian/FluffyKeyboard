@@ -20,6 +20,14 @@ fun rippleDrawable(
     @ColorInt color: Int,
 ) = RippleDrawable(ColorStateList.valueOf(color), null, ColorDrawable(Color.WHITE))
 
+/** 按通道线性混合两种颜色，保留 [color] 的 alpha。 */
+fun mixColor(color: Int, other: Int, ratio: Float): Int {
+    val r = (Color.red(color) + (Color.red(other) - Color.red(color)) * ratio).toInt()
+    val g = (Color.green(color) + (Color.green(other) - Color.green(color)) * ratio).toInt()
+    val b = (Color.blue(color) + (Color.blue(other) - Color.blue(color)) * ratio).toInt()
+    return Color.argb(Color.alpha(color), r, g, b)
+}
+
 fun roundedRippleDrawable(
     @ColorInt color: Int,
     cornerRadius: Float,
@@ -36,6 +44,18 @@ fun roundedRippleDrawable(
         this.cornerRadius = cornerRadius
     }
     return RippleDrawable(ColorStateList.valueOf(color), contentDrawable, maskDrawable)
+}
+
+fun roundedRippleDrawable(
+    @ColorInt color: Int,
+    cornerRadius: Float,
+    content: android.graphics.drawable.Drawable,
+): RippleDrawable {
+    val maskDrawable = GradientDrawable().apply {
+        setColor(Color.WHITE)
+        this.cornerRadius = cornerRadius
+    }
+    return RippleDrawable(ColorStateList.valueOf(color), content, maskDrawable)
 }
 
 @RequiresApi(Build.VERSION_CODES.M)

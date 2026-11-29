@@ -8,4 +8,8 @@ package com.osfans.trime.ui.main.settings
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.prefs.PreferenceDelegateFragment
 
-class GeneralSettingsFragment : PreferenceDelegateFragment(AppPrefs.defaultInstance().general)
+class GeneralSettingsFragment : PreferenceDelegateFragment(AppPrefs.defaultInstance().general) {
+    override fun hiddenPreferenceKeys() = setOf(
+        AppPrefs.General.PREFERRED_VOICE_INPUT,
+    )
+}

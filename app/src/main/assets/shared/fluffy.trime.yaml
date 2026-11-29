@@ -1,0 +1,300 @@
+# SPDX-FileCopyrightText: 2026 FluffyKeyboard
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Fluffy iiSU 主题：向任天堂 3DS 系统键盘靠拢——
+# 银灰流带背景、白色立体键帽（顶面受光 + 侧壁）、深灰文字，
+# 蓝色只用于高亮与确认键。首行是图标功能芯片。
+
+config_version: "3.0"
+name: Fluffy iiSU
+author: FluffyKeyboard
+
+style:
+  auto_caps: false
+  candidate_font: ResourceHanRoundedCN-Bold.ttf
+  candidate_padding: 8
+  candidate_spacing: 2
+  candidate_text_size: 20
+  candidate_corner_radius: 14
+  candidate_border: 2
+  candidate_border_round: 18
+  candidate_view_height: 38
+  comment_height: 0
+  comment_position: right
+  comment_text_size: 14
+  horizontal_gap: 5
+  vertical_gap: 6
+  keyboard_padding: 8
+  keyboard_padding_land: 8
+  keyboard_padding_left: 10
+  keyboard_padding_right: 10
+  keyboard_padding_bottom: 12
+  keyboard_padding_land_bottom: 12
+  key_border: 1
+  key_cap_style: 3ds
+  key_font: ResourceHanRoundedCN-Bold.ttf
+  key_height: 60
+  key_long_text_size: 14
+  key_text_size: 24
+  key_width: 10.0
+  label_text_size: 16
+  latin_font: latin.ttf
+  round_corner: 10
+  shadow_radius: 0.0
+  symbol_font: ResourceHanRoundedCN-Bold.ttf
+  symbol_text_size: 10
+  key_symbol_offset_y: -4
+  text_font: latin.ttf
+  keyboard_height: 236
+  keyboard_height_land: 236
+  enter_labels:
+    go: 前往
+    done: 完成
+    next: 下个
+    pre: 上个
+    search: 搜索
+    send: 发送
+    default: OK
+
+preedit:
+  horizontal_padding: 12
+  top_start_radius: 18
+  top_end_radius: 18
+  alpha: 1.0
+  foreground:
+    font_size: 32
+
+liquid_keyboard:
+  row: 5
+  row_land: 4
+  key_height: 44
+  key_height_land: 44
+  single_width: 44
+  vertical_gap: 4
+  margin_x: 4
+  fixed_key_bar:
+    position: bottom
+    keys:
+      - liquid_keyboard_exit
+      - space1
+      - BackSpace
+      - Return2
+      - clipboard_window
+      - liquid_keyboard_switch
+  keyboards: [emoji, symbol, math, cn, fun, history, tabs]
+  tabs: {name: 更多, type: TABS}
+  emoji:
+    name: 表情
+    type: SINGLE
+    keys: "🙂😂😆😉😊😍🥰😘😎🤔🤗😅😌😴😪🤤😋😝😜🤪😏😒🙄😬😮😯😲😳🥺😢😭😤😡🤯😱🥶🥵🤒🤕😷🤧😇🤠🥳🤓🧐💩👻💀👽🤖😺😸😹🙈🙉🙊❤🧡💛💚💙💜🖤🤍💔💕💖✨💫⭐🌟🔥💥💦🌈☀🌙⛄❄🎉🎊🎁🎂🍰🍭🍦☕🍵🍺🍻🍜🍚🍙🍣🍕🍔🍟🍎🍊🍓🍉🍇🌹🌸🌻🌴🍀👌👍👎👏🙏💪✌🤝👋"
+  symbol:
+    name: 符号
+    type: SINGLE
+    keys: ["!", "?", ",", ".", ":", ";", "\"", "'", "(", ")", "[", "]", "{", "}", "<", ">", "@", "#", "$", "%", "^", "&", "*", "-", "+", "=", "/", "\\", "_", "|", "~", "`", "·", "€", "£", "¥", "©", "®", "™", "°", "…", "——", "、", "。", "，", "？", "！", "：", "；", "（", "）", "【", "】", "《", "》", "「", "」", "『", "』", "“", "”", "‘", "’", "～", "※", "§", "±", "×", "÷", "≠", "≤", "≥", "∞", "√", "∑", "π", "α", "β", "μ", "λ", "Ω"]
+  math:
+    name: 数学
+    type: SINGLE
+    keys: "≈＝≠≌<>≤≥≡()[]{}-+±×*/÷&∥%‰‱°′″∫∮∬∭∞∑∧∏∈∵∴⊥∝∨∪•√〒∽∩⊙⌒∥∟∣∂∆∞≉⊕⊿∠"
+  cn:
+    name: 标点
+    type: SINGLE
+    keys: ["，", "。", "？", "！", "：", "、", "；", "“", "”", "‘", "’", "（", "）", "【", "】", "《", "》", "「", "」", "『", "』", "～", "……", "——", "···", "·"]
+  fun:
+    name: 颜文字
+    type: SINGLE
+    keys: ["^_^", "^ω^", "≥⏝≤", "(≧▽≦)", "(=^▽^=)", "(*^ω^*)", "o(￣▽￣)o", "Y(^_^)Y", "╰(*´︶`*)╯", "罒ω罒", "(●—●)", "QwQ", "(｡ì _ í｡)", "●▽●", "♡＾▽＾♡", "(ง •̀_•́)ง", "(´∀｀)♡", "T_T", "╯﹏╰", "(╥﹏╥)", "QAQ", ">o<", "(*￣︿￣)", "←_←", "→_→", "⊙_⊙", "⊙▽⊙", "=_=", "╮(╯_╰)╭", "(ー_ー)!!", "○|￣|_", "-_-||"]
+  history:
+    name: 常用
+    type: HISTORY
+
+preset_keys:
+  Shift_L: {label: "ic@arrow_up_bold", send: Shift_L}
+  Return: {label: enter_labels, send: Return}
+  BackSpace: {label: "ic@backspace_outline", repeatable: true, send: BackSpace}
+  space: {label: "ic@keyboard_space", repeatable: false, functional: false, send: space}
+  Mode_switch: {label: "ic@web", send: MENU}
+  Menu: {label: "ic@book_open", toggle: ascii_mode, send: SWITCH_CHARSET}
+  Keyboard_number: {label: "ic@numeric", send: Eisu_toggle, select: number}
+  Keyboard_default: {label: "ic@alphabetical", send: Eisu_toggle, select: .default}
+  Hide: {label: "ic@chevron_down", send: BACK}
+  Symbols: {label: "ic@code_braces", send: FUNCTION, command: liquid_keyboard, option: "符号"}
+  Emoji: {label: "ic@emoticon_happy", send: FUNCTION, command: liquid_keyboard, option: "表情"}
+  Clipboard: {label: "ic@clipboard_outline", send: FUNCTION, command: clipboard_window, option: '0'}
+  liquid_keyboard_switch: {label: "ic@view_dashboard", send: FUNCTION, command: liquid_keyboard, option: "更多"}
+  liquid_keyboard_exit: {label: "ic@keyboard_off", send: FUNCTION, command: liquid_keyboard, option: "-1"}
+  space1: {label: "ic@keyboard_space", send: space}
+  Return2: {label: "ic@keyboard_return", send: Return}
+  clipboard_window: {label: "ic@clipboard_outline", send: FUNCTION, command: clipboard_window, option: '0'}
+
+preset_color_schemes:
+  default:
+    name: Fluffy iiSU Light
+    author: FluffyKeyboard
+    text_color: 0xFF4A4F54
+    back_color: 0xFFF3F4F5
+    border_color: 0xFFC9CDD1
+    keyboard_back_color: 3ds_ribbon_grey.png
+    text_back_color: 0xFFFFFFFF
+    candidate_background: 0xFFFBFBFC
+    comment_text_color: 0xFF8A9197
+    key_back_color: 0xFFFBFBFC
+    key_border_color: 0xFFC4C9CE
+    key_text_color: 0xFF4A4F54
+    key_symbol_color: 0xFF8A9197
+    hilited_key_back_color: 0xFF4E9BDD
+    hilited_key_border_color: 0xFF3D8AC9
+    hilited_key_text_color: 0xFFFFFFFF
+    hilited_key_symbol_color: 0xFFE3F0FB
+    off_key_back_color: 0xFFEDEFF1
+    off_key_text_color: 0xFFB3B9BE
+    candidate_text_color: 0xFF4A4F54
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_back_color: 0xFF3E8ED6
+    candidate_border_color: 0xFFD3D7DB
+    candidate_separator_color: 0x00000000
+    hilited_comment_text_color: 0xCCFFFFFF
+    hilited_text_color: 0xFF1A1A1A
+    hilited_back_color: 0xFFDDE3E8
+    preview_back_color: 0xFFFFFFFF
+    preview_text_color: 0xFF2F2F2F
+    popup_back_color: 0xFFFFFFFF
+    popup_text_color: 0xFF4A4F54
+    hilited_popup_back_color: 0xFF3E8ED6
+    hilited_popup_text_color: 0xFFFFFFFF
+
+  iisu_color:
+    name: Fluffy iiSU Color
+    author: FluffyKeyboard
+    colorful_icons: 1
+    text_color: 0xFF4A4F54
+    back_color: 0xFFF3F4F5
+    border_color: 0xFFC9CDD1
+    keyboard_back_color: iisu_sky.png
+    text_back_color: 0xFFFFFFFF
+    candidate_background: 0xFFFBFBFC
+    comment_text_color: 0xFF8A9197
+    key_back_color: 0xFFFBFBFC
+    key_border_color: 0xFFC4C9CE
+    key_text_color: 0xFF4A4F54
+    key_symbol_color: 0xFF8A9197
+    hilited_key_back_color: 0xFF4E9BDD
+    hilited_key_border_color: 0xFF3D8AC9
+    hilited_key_text_color: 0xFFFFFFFF
+    hilited_key_symbol_color: 0xFFE3F0FB
+    off_key_back_color: 0xFFEDEFF1
+    off_key_text_color: 0xFFB3B9BE
+    candidate_text_color: 0xFF4A4F54
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_back_color: 0xFF3E8ED6
+    candidate_border_color: 0xFFD3D7DB
+    candidate_separator_color: 0x00000000
+    hilited_comment_text_color: 0xCCFFFFFF
+    hilited_text_color: 0xFF1A1A1A
+    hilited_back_color: 0xFFDDE3E8
+    preview_back_color: 0xFFFFFFFF
+    preview_text_color: 0xFF2F2F2F
+    popup_back_color: 0xFFFFFFFF
+    popup_text_color: 0xFF4A4F54
+    hilited_popup_back_color: 0xFF3E8ED6
+    hilited_popup_text_color: 0xFFFFFFFF
+
+preset_keyboards:
+  default:
+    name: 3DS 键盘
+    author: FluffyKeyboard
+    ascii_mode: 0
+    width: 10
+    height: 42
+    lock: true
+    keys:
+      # 第 1 行：qwertyuiop
+      - {click: 'q', width: 10}
+      - {click: 'w', width: 10}
+      - {click: 'e', width: 10}
+      - {click: 'r', width: 10}
+      - {click: 't', width: 10}
+      - {click: 'y', width: 10}
+      - {click: 'u', width: 10}
+      - {click: 'i', width: 10}
+      - {click: 'o', width: 10}
+      - {click: 'p', width: 10}
+      # 第 2 行：asdfghjkl
+      - {click: 'a', width: 11.1}
+      - {click: 's', width: 11.1}
+      - {click: 'd', width: 11.1}
+      - {click: 'f', width: 11.1}
+      - {click: 'g', width: 11.1}
+      - {click: 'h', width: 11.1}
+      - {click: 'j', width: 11.1}
+      - {click: 'k', width: 11.1}
+      - {click: 'l', width: 11.2}
+      # 第 3 行：Shift + zxcvbnm + BackSpace
+      - {click: Shift_L, width: 12.5}
+      - {click: 'z', width: 10.35}
+      - {click: 'x', width: 10.35}
+      - {click: 'c', width: 10.35}
+      - {click: 'v', width: 10.35}
+      - {click: 'b', width: 10.35}
+      - {click: 'n', width: 10.35}
+      - {click: 'm', width: 10.35}
+      - {click: BackSpace, width: 15.05}
+      # 第 4 行：方案 + 空格 + 回车
+      - {click: Menu, width: 15}
+      - {click: space, width: 65}
+      - {click: Return, width: 20, key_text_size: 18, key_back_color: '0xFF3E8ED6', key_text_color: '0xFFFFFFFF', key_border_color: '0xFF3E8ED6'}
+      # 第 5 行：功能芯片（工具栏放底部）
+      - {click: Symbols, width: 16, height: 34, key_text_size: 16}
+      - {click: Emoji, width: 16, height: 34, key_text_size: 16}
+      - {click: Clipboard, width: 16, height: 34, key_text_size: 16}
+      - {click: Keyboard_number, width: 16, height: 34, key_text_size: 16}
+      - {click: Mode_switch, width: 16, height: 34, key_text_size: 16}
+      - {click: Hide, width: 20, height: 34, key_text_size: 16}
+  number:
+    name: 数字键盘
+    author: FluffyKeyboard
+    ascii_mode: 0
+    width: 10
+    height: 42
+    lock: true
+    # 长按符号移到键帽右上角，避免与居中的大号数字重叠
+    key_symbol_offset_x: 16
+    keys:
+      # 第 1 行：数字 1-0
+      - {click: '1', long_click: '!', width: 10}
+      - {click: '2', long_click: '@', width: 10}
+      - {click: '3', long_click: '#', width: 10}
+      - {click: '4', long_click: '$', width: 10}
+      - {click: '5', long_click: '%', width: 10}
+      - {click: '6', long_click: '^', width: 10}
+      - {click: '7', long_click: '&', width: 10}
+      - {click: '8', long_click: '*', width: 10}
+      - {click: '9', long_click: '(', width: 10}
+      - {click: '0', long_click: ')', width: 10}
+      - {click: '-', width: 11.1}
+      - {click: '/', width: 11.1}
+      - {click: ':', width: 11.1}
+      - {click: ';', width: 11.1}
+      - {click: '(', width: 11.1}
+      - {click: ')', width: 11.1}
+      - {click: '¥', width: 11.1}
+      - {click: '&', width: 11.1}
+      - {click: '"', width: 11.2}
+      - {click: Shift_L, width: 12.5}
+      - {click: '.', width: 10.35}
+      - {click: ',', width: 10.35}
+      - {click: '?', width: 10.35}
+      - {click: '!', width: 10.35}
+      - {click: "'", width: 10.35}
+      - {click: '~', width: 10.35}
+      - {click: '=', width: 10.35}
+      - {click: '*', width: 10.35}
+      - {click: BackSpace, width: 15.05}
+      - {click: space, width: 65}
+      - {click: Return, width: 20, key_text_size: 18, key_back_color: '0xFF3E8ED6', key_text_color: '0xFFFFFFFF', key_border_color: '0xFF3E8ED6'}
+      # 第 5 行：功能芯片（工具栏放底部）
+      - {click: Symbols, width: 16, height: 34, key_text_size: 16}
+      - {click: Emoji, width: 16, height: 34, key_text_size: 16}
+      - {click: Clipboard, width: 16, height: 34, key_text_size: 16}
+      - {click: Keyboard_default, width: 16, height: 34, key_text_size: 16}
+      - {click: Mode_switch, width: 16, height: 34, key_text_size: 16}
+      - {click: Hide, width: 20, height: 34, key_text_size: 16}

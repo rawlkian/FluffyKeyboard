@@ -35,6 +35,8 @@ import com.osfans.trime.util.isNightMode
  * and the scope's [ThemeScope.colors] expose the typed view for UI code.
  */
 object ColorManager {
+    private const val SCHEME_FLAG_COLORFUL = "colorful_icons"
+
     private var scope: ThemeScope? = null
     private val prefs = ThemeManager.prefs
 
@@ -42,6 +44,10 @@ object ColorManager {
 
     val activeColorScheme: ColorScheme
         get() = requireNotNull(requireScope().activeColorScheme) { "ColorManager is not initialized" }
+
+    /** 方案是否启用 iiSU 彩色图标（彩色版配色里声明 `colorful_icons: 1`）。 */
+    val isColorfulIcons: Boolean
+        get() = runCatching { activeColorScheme[SCHEME_FLAG_COLORFUL] == "1" }.getOrDefault(false)
 
     private var bitmapCache: LruCache<String, Bitmap>? = null
 

@@ -9,6 +9,7 @@ import android.content.Context
 import android.view.ViewGroup
 import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.flexbox.FlexboxLayoutManager
 import com.chad.library.adapter4.BaseQuickAdapter
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.data.theme.model.LiquidKeyboard
@@ -30,6 +31,9 @@ class LiquidAdapter(
         viewType: Int,
     ): ViewHolder {
         val ui = LiquidItemUi(context, scope)
+        // 正方形格子：宽高一致，避免表情被拉成长条浪费空间
+        val side = context.dp(scope.theme.liquidKeyboard.singleWidth)
+        ui.root.layoutParams = FlexboxLayoutManager.LayoutParams(side, side)
         ui.mainText.apply {
             scaleMode = AutoScaleTextView.Mode.Proportional
             gravity = gravityCenter
@@ -47,7 +51,7 @@ class LiquidAdapter(
     ) {
         item ?: return
         holder.ui.refreshColors()
-        holder.ui.mainText.text = item.text
+        holder.ui.setLabel(item.text)
         holder.ui.root.setOnClickListener {
             onItemClick.invoke(item, position)
         }

@@ -23,6 +23,8 @@ abstract class PaddingPreferenceFragment : PreferenceFragmentCompat() {
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ) = super.onCreateView(inflater, container, savedInstanceState).apply {
+        val topPadding = (12 * resources.displayMetrics.density).toInt()
+        listView.setPadding(listView.paddingLeft, topPadding, listView.paddingRight, listView.paddingBottom)
         listView.applyNavBarInsetsBottomPadding()
     }
 }

@@ -7,10 +7,10 @@
 
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- 输入法平台名称  -->
-    <string name="app_name_release">同文输入法</string>
-    <string name="app_name_debug">同文输入法（调试）</string>
-    <string name="qq_group_1">同文 QQ 群 1</string>
-    <string name="qq_group_2">同文 QQ 群 2</string>
+    <string name="app_name_release">FluffyKeyboard</string>
+    <string name="app_name_debug">FluffyKeyboard</string>
+    <string name="qq_group_1">QQ 群 1</string>
+    <string name="qq_group_2">QQ 群 2</string>
     <string name="rime_qq_group">中州韵 QQ 群</string>
     <string name="librime_version">RIME 版本</string>
     <string name="opencc_version">OpenCC 版本</string>
@@ -22,13 +22,13 @@
     <string name="selected_theme_summary">选取主题</string>
     <string name="normal_mode_color">配色</string>
     <string name="normal_mode_color_summary">选取配色</string>
-    <string name="sound_on_keypress">按键声音</string>
-    <string name="sound_volume">按键音量</string>
-    <string name="vibrate_on_key_press">按键时振动</string>
+    <string name="sound_on_keypress">按键音效</string>
+    <string name="sound_volume">音效音量</string>
+    <string name="vibrate_on_key_press">按键震动</string>
     <string name="vibrate_on_key_release">按键松开时振动</string>
     <string name="vibrate_on_key_repeat">重复按键时振动</string>
-    <string name="vibration_duration">按键振动时长</string>
-    <string name="vibration_amplitude">按键振动强度</string>
+    <string name="vibration_duration">震动时长</string>
+    <string name="vibration_amplitude">震动强度</string>
     <string name="speak_on_keypress">按键时朗读字符</string>
     <string name="speak_on_commit">上屏时朗读字符</string>
     <string name="key_long_press_timeout">长按按键的延迟时间</string>
@@ -61,12 +61,12 @@
     <string name="deploy_finish">部署完成</string>
     <string name="system_default">系统默认</string>
     <string name="key_swipe_travel">触发按键滑动手势的距离</string>
-    <string name="trime_app_slogan">击响中文之韵</string>
-    <string name="custom_sound_effect_name">自定义按键音效</string>
+    <string name="trime_app_slogan">轻盈顺手的 Android 输入法</string>
+    <string name="custom_sound_effect_name">音效选择</string>
     <string name="setup__next">下一步</string>
     <string name="done">完成</string>
-    <string name="setup__enable_ime_hint">在语言和输入设置中启用<b>同文输入法</b></string>
-    <string name="setup__select_ime_hint">选择<b>同文输入法</b>作为默认输入法</string>
+    <string name="setup__enable_ime_hint">在语言和输入设置中启用<b>FluffyKeyboard</b></string>
+    <string name="setup__select_ime_hint">选择<b>FluffyKeyboard</b>作为默认输入法</string>
     <string name="setup__enable_ime">启用输入法</string>
     <string name="setup__select_ime">选择输入法</string>
     <string name="setup__prev">上一步</string>
@@ -123,7 +123,7 @@
     <string name="use_app_specific_storage">使用应用专属存储空间</string>
     <string name="sync_from_external_desc">每次部署或同步用户数据前，从指定目录导入数据到内部存储，并在同步用户数据后导出到该目录。需要较多存储空间。推荐老用户使用。</string>
     <string name="use_app_specific_storage_desc">直接使用应用内部私有存储空间，用户需要使用支持的文件管理器管理数据。卸载应用时系统可能会询问是否保留数据，请随时做好备份。</string>
-    <string name="external_sync_select_folder_message">外部同步需要选择数据文件夹。请选择存放 Trime 配置文件的位置。</string>
+    <string name="external_sync_select_folder_message">外部同步需要选择数据文件夹。请选择存放 FluffyKeyboard 配置文件的位置。</string>
     <string name="external_sync_fallback_app_storage">文件夹选择失败或已取消。存储模式将还原为使用应用专属存储空间。</string>
     <string name="maintenance">维护</string>
     <string name="loading">正在加载</string>
@@ -147,11 +147,11 @@
     <string name="delete_all">删除全部</string>
     <string name="disable">禁用</string>
     <string name="a_regular_expression_per_line">一行一条正则表达式</string>
-    <string name="custom_sound_effect_enabled">使用自定义按键音效</string>
+    <string name="custom_sound_effect_enabled">使用自定义音效</string>
     <string name="enable_landscape_mode">启用横屏模式</string>
     <string name="split_space_percent">自动分割键盘比例</string>
     <string name="setup__step_three">第 3 步</string>
-    <string name="setup__select_data_path_hint">选择<b>同文输入法</b>如何存储 Rime 数据</string>
+    <string name="setup__select_data_path_hint">选择<b>FluffyKeyboard</b>如何存储 Rime 数据</string>
     <string name="setup__select_data_path">选择外部数据目录…</string>
     <string name="setup__data_path_imported">数据文件夹导入成功</string>
     <string name="setup__data_path_import_failed">数据文件夹导入失败</string>

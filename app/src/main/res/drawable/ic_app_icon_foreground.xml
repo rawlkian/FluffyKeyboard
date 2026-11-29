@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<!--
-  ~ SPDX-FileCopyrightText: 2015 - 2025 Rime community
-  ~ SPDX-License-Identifier: GPL-3.0-or-later
-  -->
-
+<!-- FluffyKeyboard app icon -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-  <group android:scaleX="0.4004963"
-      android:scaleY="0.4004963"
-      android:translateX="25.477318"
-      android:translateY="21.442587">
-    <group android:translateY="134.87401">
-      <path android:pathData="M128.15625,-0L15.078125,-0L15.078125,-11.8125L65.703125,-11.8125L65.703125,-41.046875L32.515625,-41.046875Q28.015625,-41.046875,24.921875,-44.140625Q21.828125,-47.234375,21.828125,-52.296875L21.828125,-96.75L35.328125,-96.75L35.328125,-58.484375Q35.328125,-53.421875,39.828125,-53.421875L65.703125,-53.421875L65.703125,-106.875L78.65625,-106.875L78.65625,-53.421875L102.28125,-53.421875Q107.90625,-53.421875,107.90625,-58.484375L107.90625,-96.75L120.84375,-96.75L120.84375,-52.296875Q120.84375,-47.234375,117.75,-44.140625Q114.65625,-41.046875,109.59375,-41.046875L78.65625,-41.046875L78.65625,-11.8125L128.15625,-11.8125L128.15625,-0Z"
-          android:fillColor="#000000"/>
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+  <group android:scaleX="0.85" android:scaleY="0.85"
+      android:pivotX="54" android:pivotY="54">
+    <group android:rotation="-7" android:pivotX="54" android:pivotY="54">
+      <path android:pathData="M36,35.5 H71.5 A13,13 0 0 1 84.5,48.5 V66 A13,13 0 0 1 71.5,79 H36 A13,13 0 0 1 23,66 V48.5 A13,13 0 0 1 36,35.5 Z" android:fillColor="#263A6E9C"/>
+      <path android:pathData="M35,32 H73 A13,13 0 0 1 86,45 V63 A13,13 0 0 1 73,76 H35 A13,13 0 0 1 22,63 V45 A13,13 0 0 1 35,32 Z" android:fillColor="#FFFFFF"
+          android:strokeColor="#B9D6EC" android:strokeWidth="2"/>
+      <path android:pathData="M33.25,40.5 H38 A2.75,2.75 0 0 1 40.75,43.25 V48.75 A2.75,2.75 0 0 1 38,51.5 H33.25 A2.75,2.75 0 0 1 30.5,48.75 V43.25 A2.75,2.75 0 0 1 33.25,40.5 Z" android:fillColor="#4A8FD9"/>
+      <path android:pathData="M45.5,40.5 H50.25 A2.75,2.75 0 0 1 53,43.25 V48.75 A2.75,2.75 0 0 1 50.25,51.5 H45.5 A2.75,2.75 0 0 1 42.75,48.75 V43.25 A2.75,2.75 0 0 1 45.5,40.5 Z" android:fillColor="#33B3D9"/>
+      <path android:pathData="M57.75,40.5 H62.5 A2.75,2.75 0 0 1 65.25,43.25 V48.75 A2.75,2.75 0 0 1 62.5,51.5 H57.75 A2.75,2.75 0 0 1 55,48.75 V43.25 A2.75,2.75 0 0 1 57.75,40.5 Z" android:fillColor="#8C7BE6"/>
+      <path android:pathData="M70,40.5 H74.75 A2.75,2.75 0 0 1 77.5,43.25 V48.75 A2.75,2.75 0 0 1 74.75,51.5 H70 A2.75,2.75 0 0 1 67.25,48.75 V43.25 A2.75,2.75 0 0 1 70,40.5 Z" android:fillColor="#EDB549"/>
+      <path android:pathData="M33.25,56.5 H38 A2.75,2.75 0 0 1 40.75,59.25 V64.75 A2.75,2.75 0 0 1 38,67.5 H33.25 A2.75,2.75 0 0 1 30.5,64.75 V59.25 A2.75,2.75 0 0 1 33.25,56.5 Z" android:fillColor="#C9E0F5"/>
+      <path android:pathData="M45.5,56.5 H62.25 A2.75,2.75 0 0 1 65,59.25 V64.75 A2.75,2.75 0 0 1 62.25,67.5 H45.5 A2.75,2.75 0 0 1 42.75,64.75 V59.25 A2.75,2.75 0 0 1 45.5,56.5 Z" android:fillColor="#4A8FD9"/>
+      <path android:pathData="M70,56.5 H74.75 A2.75,2.75 0 0 1 77.5,59.25 V64.75 A2.75,2.75 0 0 1 74.75,67.5 H70 A2.75,2.75 0 0 1 67.25,64.75 V59.25 A2.75,2.75 0 0 1 70,56.5 Z" android:fillColor="#C9E0F5"/>
     </group>
   </group>
 </vector>

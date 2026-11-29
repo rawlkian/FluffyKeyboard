@@ -90,11 +90,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
 
     private fun showEnabledSchemaPicker() {
         showDialog { api ->
-            EnabledSchemaPickerDialog.build(api, service.lifecycleScope, context) {
-                setNegativeButton(R.string.enable_schemata) { _, _ ->
-                    AppUtils.launchMainToSchemaList(context)
-                }
-            }
+            EnabledSchemaPickerDialog.build(api, service.lifecycleScope, context)
         }
     }
 

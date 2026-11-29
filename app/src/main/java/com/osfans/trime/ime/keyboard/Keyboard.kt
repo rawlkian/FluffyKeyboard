@@ -24,6 +24,7 @@ class Keyboard(
     private val theme: Theme,
     private val allowedWidth: Int,
     selfConfig: TextKeyboard? = null,
+    heightScale: Float = 1f,
 ) {
 
     /** 按鍵默認水平間距  */
@@ -101,16 +102,18 @@ class Keyboard(
     val asciiKeyboard: String? = selfConfig?.asciiKeyboard // 英文鍵盤
 
     val keyboardHeight: Int =
-        resolvePositive(
-            selfConfig?.let {
-                pickLandscape(it.keyboardHeight, it.keyboardHeightLand, context.isLandscapeMode())
-            },
-            pickLandscape(
-                theme.style.keyboardHeight,
-                theme.style.keyboardHeightLand,
-                context.isLandscapeMode(),
-            ),
-        ) { context.dp(it) }
+        (
+            resolvePositive(
+                selfConfig?.let {
+                    pickLandscape(it.keyboardHeight, it.keyboardHeightLand, context.isLandscapeMode())
+                },
+                pickLandscape(
+                    theme.style.keyboardHeight,
+                    theme.style.keyboardHeightLand,
+                    context.isLandscapeMode(),
+                ),
+            ) { context.dp(it) } * heightScale
+        ).toInt()
 
     private val expandKeypressArea: Boolean by AppPrefs.defaultInstance().keyboard.expandKeypressArea
 

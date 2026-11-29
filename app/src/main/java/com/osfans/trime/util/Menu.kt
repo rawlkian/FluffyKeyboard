@@ -12,6 +12,9 @@ import android.view.MenuItem
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat
+import com.osfans.trime.R
+import com.osfans.trime.data.theme.ColorManager
 import splitties.resources.drawable
 
 fun MenuItem.setup(
@@ -21,15 +24,22 @@ fun MenuItem.setup(
     onClick: Function0<Any?>?,
 ): MenuItem {
     if (icon != 0) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (iconTint != 0) {
-                iconTintList = ColorStateList.valueOf(iconTint)
-            }
-            setIcon(icon)
+        // 彩色方案下按 iiSU 色族刷渐变描边；否则浅色工具栏默认用 3DS 深灰，避免白图标看不见
+        val family = if (ColorManager.isColorfulIcons) IisuPalette.familyForResource(appContext, icon) else null
+        val base = ContextCompat.getDrawable(appContext, icon)
+        if (family != null && base != null) {
+            setIcon(GradientTintDrawable(base.mutate(), family.gradientFrom, family.gradientTo))
         } else {
-            val drawable = appContext.drawable(icon)
-            if (iconTint != 0) drawable?.setTint(iconTint)
-            setIcon(drawable)
+            val tint = iconTint.takeIf { it != 0 }
+                ?: ContextCompat.getColor(appContext, R.color.fk_text)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                iconTintList = ColorStateList.valueOf(tint)
+                setIcon(icon)
+            } else {
+                val drawable = appContext.drawable(icon)
+                drawable?.setTint(tint)
+                setIcon(drawable)
+            }
         }
     }
     if (showAsAction) {

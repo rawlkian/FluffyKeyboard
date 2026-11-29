@@ -6,6 +6,7 @@ package com.osfans.trime.ime.symbol
 
 import android.content.Context
 import android.graphics.Color
+import android.view.Gravity
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.chad.library.adapter4.BaseQuickAdapter
@@ -18,14 +19,13 @@ import splitties.dimensions.dp
 import splitties.views.dsl.core.Ui
 import splitties.views.dsl.core.add
 import splitties.views.dsl.core.lParams
-import splitties.views.dsl.core.matchParent
 import splitties.views.dsl.core.textView
 import splitties.views.dsl.core.view
-import splitties.views.dsl.core.wrapContent
 import splitties.views.dsl.recyclerview.recyclerView
 import splitties.views.gravityCenter
 import splitties.views.horizontalPadding
 import splitties.views.recyclerview.horizontalLayoutManager
+import splitties.views.setPaddingDp
 
 class LiquidTabsUi(
     override val ctx: Context,
@@ -39,9 +39,12 @@ class LiquidTabsUi(
 
         val text =
             textView {
-                textSize = theme.style.candidateTextSize
+                // 标签栏比候选栏窄，用长文本字号，避免 24sp 撑满 38dp 栏
+                textSize = theme.style.keyLongTextSize
                 typeface = theme.fonts.candidate
                 setTextColor(scope.colors.candidateTextColor)
+                includeFontPadding = false
+                gravity = Gravity.CENTER
             }
 
         override val root =
@@ -57,7 +60,6 @@ class LiquidTabsUi(
                 background =
                     roundedRippleDrawable(scope.colors.hilitedCandidateBackColor, cornerRadius)
             }
-
         fun setText(str: String) {
             text.text = str
         }
@@ -87,7 +89,21 @@ class LiquidTabsUi(
                 context: Context,
                 parent: ViewGroup,
                 viewType: Int,
-            ) = TabUiHolder(TabUi())
+            ) = TabUiHolder(
+                TabUi().apply {
+                    val sideMargin = ctx.dp(2)
+                    root.layoutParams =
+                        RecyclerView.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ctx.dp(theme.style.candidateViewHeight - 12),
+                        ).apply {
+                            topMargin = sideMargin
+                            bottomMargin = sideMargin
+                            leftMargin = sideMargin
+                            rightMargin = sideMargin
+                        }
+                },
+            )
 
             override fun onBindViewHolder(
                 holder: TabUiHolder,
@@ -97,9 +113,6 @@ class LiquidTabsUi(
                 holder.ui.apply {
                     setText(item!!.label)
                     setActive(position == selected)
-                    root.run {
-                        layoutParams = ViewGroup.LayoutParams(wrapContent, matchParent)
-                    }
                 }
             }
 
@@ -127,6 +140,13 @@ class LiquidTabsUi(
             adapter = this@LiquidTabsUi.adapter
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
+            // 标签栏嵌在候选栏里，左右留出与键盘一致的内边距，不贴面板边缘
+            setPaddingDp(
+                theme.style.keyboardPaddingLeft,
+                TAB_PADDING_VERTICAL,
+                theme.style.keyboardPaddingRight,
+                TAB_PADDING_VERTICAL,
+            )
         }
 
     fun setTags(tags: List<LiquidKeyboard.Tag>) {
@@ -145,5 +165,9 @@ class LiquidTabsUi(
     /** Restyles the tabs after a scheme switch; rows re-apply colors on rebind. */
     fun refreshColors() {
         adapter.notifyDataSetChanged()
+    }
+
+    private companion object {
+        const val TAB_PADDING_VERTICAL = 4
     }
 }

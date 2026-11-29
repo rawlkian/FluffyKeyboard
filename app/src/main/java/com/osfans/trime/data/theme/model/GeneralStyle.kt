@@ -36,6 +36,8 @@ data class GeneralStyle(
     val keyboardPaddingLandBottom: Int = 0,
     val keyFont: MaybeStringList = MaybeStringList.Empty,
     val keyBorder: Int = 0,
+    // "3ds" 时按键绘制为 3DS 式键帽（渐变面 + 底部侧壁 + 细描边）
+    val keyCapStyle: String = "flat",
     val keyHeight: Int = 0,
     val keyLongTextSize: Float = 15f,
     val keyTextSize: Float = 15f,
@@ -116,6 +118,7 @@ data class GeneralStyle(
                 "hanb_font",
                 "horizontal_gap",
                 "key_border",
+                "key_cap_style",
                 "key_font",
                 "key_height",
                 "key_hint_offset_x",

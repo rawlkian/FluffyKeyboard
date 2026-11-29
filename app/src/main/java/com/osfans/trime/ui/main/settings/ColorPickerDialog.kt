@@ -4,6 +4,7 @@
 
 package com.osfans.trime.ui.main.settings
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import androidx.lifecycle.LifecycleCoroutineScope
@@ -36,6 +37,8 @@ object ColorPickerDialog {
                             afterConfirm?.invoke()
                             if (which != currentIndex) {
                                 ColorManager.setColorScheme(presetSchemes[which].key)
+                                // 设置界面的图标着色在构建时完成，换配色后重建才能立即更新
+                                (context as? Activity)?.recreate()
                             }
                             dialog.dismiss()
                         }

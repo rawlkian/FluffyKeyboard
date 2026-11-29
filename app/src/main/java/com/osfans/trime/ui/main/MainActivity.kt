@@ -35,8 +35,11 @@ import com.osfans.trime.core.data.UserDataManager
 import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.soundeffect.SoundEffectManager
+import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.databinding.ActivityMainBinding
 import com.osfans.trime.ui.setup.SetupActivity
+import com.osfans.trime.util.GradientTintDrawable
+import com.osfans.trime.util.IisuPalette
 import com.osfans.trime.util.item
 import com.osfans.trime.util.parcelable
 import com.osfans.trime.util.startActivity
@@ -96,7 +99,7 @@ class MainActivity : AppCompatActivity() {
         )
         WindowCompat
             .getInsetsController(window, window.decorView)
-            .isAppearanceLightStatusBars = false
+            .isAppearanceLightStatusBars = true
 
         setContentView(binding.root)
         // always show toolbar back arrow icon
@@ -109,6 +112,17 @@ class MainActivity : AppCompatActivity() {
         // don't use `setSupportActionBar(binding.toolbar)` here,
         // because navController would change toolbar title, we need to control it by ourselves
         setupToolbarMenu(binding.mainToolbar.toolbar.menu)
+        // 彩色方案下把系统 overflow 圆点也刷上 iiSU 渐变，与键盘胶囊里的「…」一致
+        if (ColorManager.isColorfulIcons) {
+            ContextCompat.getDrawable(this, R.drawable.ic_baseline_more_vert_24)?.let { base ->
+                binding.mainToolbar.toolbar.overflowIcon =
+                    GradientTintDrawable(
+                        base.mutate(),
+                        IisuPalette.Family.PURPLE.gradientFrom,
+                        IisuPalette.Family.PURPLE.gradientTo,
+                    )
+            }
+        }
         navController = binding.navHostFragment.getFragment<NavHostFragment>().navController
         navController.graph = NavigationRoute.createGraph(navController)
         binding.mainToolbar.toolbar.setNavigationOnClickListener {

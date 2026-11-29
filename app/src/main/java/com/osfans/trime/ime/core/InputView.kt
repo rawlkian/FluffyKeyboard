@@ -6,9 +6,13 @@
 package com.osfans.trime.ime.core
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.graphics.Outline
+import android.graphics.Path
 import android.os.Build
 import android.view.ContextThemeWrapper
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InlineSuggestionsResponse
@@ -31,6 +35,7 @@ import com.osfans.trime.ime.broadcast.InputBroadcaster
 import com.osfans.trime.ime.candidates.compact.CompactCandidateDelegate
 import com.osfans.trime.ime.candidates.popup.PopupCandidatesMode
 import com.osfans.trime.ime.composition.PreeditDelegate
+import com.osfans.trime.ime.cursor.CursorBarUi
 import com.osfans.trime.ime.keyboard.CommonKeyboardActionListener
 import com.osfans.trime.ime.keyboard.KeyboardPrefs.isLandscapeMode
 import com.osfans.trime.ime.keyboard.KeyboardWindow
@@ -46,6 +51,7 @@ import org.kodein.di.bindInstance
 import org.kodein.di.bindSingleton
 import org.kodein.di.instance
 import splitties.dimensions.dp
+import splitties.systemservices.clipboardManager
 import splitties.views.dsl.constraintlayout.above
 import splitties.views.dsl.constraintlayout.below
 import splitties.views.dsl.constraintlayout.bottomOfParent
@@ -64,6 +70,7 @@ import splitties.views.dsl.core.matchParent
 import splitties.views.dsl.core.view
 import splitties.views.dsl.core.wrapContent
 import splitties.views.imageDrawable
+import kotlin.math.min
 
 /**
  * Successor of the old InputRoot
@@ -128,6 +135,7 @@ class InputView(
     private val inputBar: InputBarDelegate by instance()
     private val keyboardWindow: KeyboardWindow by instance()
     private val liquidWindow: LiquidWindow by instance()
+    private val keyboardActionListener: CommonKeyboardActionListener by instance()
 
     private val candidatesMode by AppPrefs.defaultInstance().candidates.mode
 
@@ -135,6 +143,17 @@ class InputView(
     private val keyboardSidePaddingLandscape = theme.style.keyboardPaddingLand
     private val keyboardBottomPadding = theme.style.keyboardPaddingBottom
     private val keyboardBottomPaddingLandscape = theme.style.keyboardPaddingLandBottom
+
+    /** 副屏模式上半部空白区的光标控制台，单屏模式隐藏。 */
+    private val cursorBar =
+        CursorBarUi(
+            ctx = context,
+            scope = scope,
+            onArrow = ::handleCursorArrow,
+            onSelectAll = ::selectAllText,
+            onCopy = ::copySelection,
+            onPaste = ::pasteClipboard,
+        )
 
     private val keyboardSidePaddingPx: Int
         get() {
@@ -173,6 +192,84 @@ class InputView(
         inputBar.refreshColors()
         preedit.refreshColors()
         windowManager.refreshColors()
+        cursorBar.refreshColors()
+    }
+
+    /** 单屏/副屏切换后键盘高度不同，需丢弃缓存重建。 */
+    fun refreshKeyboardForMode() {
+        keyboardWindow.refreshKeyboards(isAll = true)
+        preedit.refreshVisibility()
+        applyKeyboardSheetShape()
+        updateCursorBarVisibility()
+    }
+
+    private fun updateCursorBarVisibility() {
+        // 光标控制台只服务副屏 Presentation：单屏时键盘上方没有这块空白
+        cursorBar.root.visibility = if (service.isKeyboardOnSecondaryDisplay) View.VISIBLE else View.GONE
+    }
+
+    private fun handleCursorArrow(keyCode: Int, extendSelection: Boolean) {
+        // 走键盘同一条按键链路：rime 未消费时由 service 转成普通 DPAD
+        keyboardActionListener.listener.onKey(
+            keyCode,
+            if (extendSelection) service.meta(shift = true) else 0,
+        )
+    }
+
+    private fun selectAllText() {
+        service.currentInputConnection?.performContextMenuAction(android.R.id.selectAll)
+    }
+
+    private fun copySelection() {
+        val ic = service.currentInputConnection ?: return
+        val selected = ic.getSelectedText(0)
+        if (!selected.isNullOrEmpty()) {
+            clipboardManager.setPrimaryClip(ClipData.newPlainText(null, selected))
+        } else {
+            // 部分编辑器（Chrome 地址栏等）不实现 getSelectedText，退回上下文菜单动作
+            ic.performContextMenuAction(android.R.id.copy)
+        }
+    }
+
+    private fun pasteClipboard() {
+        val text = clipboardManager.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
+        if (!text.isNullOrEmpty()) service.commitText(text)
+    }
+
+    /** 单屏模式：键盘窗口顶部即候选栏，给稿纸顶部做圆角，和 3DS/iiSU 主题保持一致的异形轮廓。 */
+    private fun applyKeyboardSheetShape() {
+        if (service.isKeyboardOnSecondaryDisplay) {
+            // 副屏 Presentation 整块屏幕都是键盘，保持通栏不动角
+            keyboardBackground.clipToOutline = false
+            keyboardBackground.outlineProvider = null
+            return
+        }
+        keyboardBackground.outlineProvider =
+            object : ViewOutlineProvider() {
+                override fun getOutline(
+                    view: View,
+                    outline: Outline,
+                ) {
+                    val w = view.width.toFloat()
+                    val h = view.height.toFloat()
+                    if (w <= 0f || h <= 0f) return
+                    val r = min(dp(20).toFloat(), h / 2f)
+                    outline.setConvexPath(
+                        Path().apply {
+                            addRoundRect(
+                                0f,
+                                0f,
+                                w,
+                                h,
+                                floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f),
+                                Path.Direction.CW,
+                            )
+                        },
+                    )
+                }
+            }
+        keyboardBackground.clipToOutline = true
+        keyboardBackground.invalidateOutline()
     }
 
     init {
@@ -191,16 +288,30 @@ class InputView(
             constraintLayout {
                 isMotionEventSplittingEnabled = true
                 add(
-                    keyboardBackground,
-                    lParams {
-                        centerInParent()
+                    cursorBar.root,
+                    lParams(dp(CURSOR_BAR_WIDTH), wrapContent) {
+                        topOfParent()
+                        centerHorizontally()
+                    },
+                )
+                // 拼音提示（气泡）放在控制台下方、候选栏上方；取消组词气泡消失，输入栏自动上移
+                add(
+                    preedit.ui.root,
+                    lParams(wrapContent, wrapContent) {
+                        below(cursorBar.root)
+                        centerHorizontally()
+                        topMargin = dp(CURSOR_BAR_GAP)
+                        bottomMargin = dp(CURSOR_BAR_GAP)
                     },
                 )
                 add(
                     inputBar.view,
                     lParams(matchParent, dp(inputBar.themedHeight)) {
-                        topOfParent()
+                        below(preedit.ui.root)
                         centerHorizontally()
+                        leftMargin = dp(BAR_SIDE_MARGIN)
+                        rightMargin = dp(BAR_SIDE_MARGIN)
+                        topMargin = dp(CURSOR_BAR_GAP)
                     },
                 )
                 add(
@@ -247,11 +358,24 @@ class InputView(
 
         updateKeyboardSize()
 
+        // 波浪背景铺满整个输入视图（副屏模式下即整块下屏），键盘浮在其上
         add(
-            preedit.ui.root,
+            keyboardBackground,
+            lParams(matchParent, matchParent) {
+                centerInParent()
+            },
+        )
+        keyboardBackground.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            v.invalidateOutline()
+        }
+        applyKeyboardSheetShape()
+
+        add(
+            preedit.tagUi.root,
             lParams(wrapContent, wrapContent) {
                 above(keyboardView)
-                startOfParent()
+                startOfParent(dp(scope.theme.style.keyboardPadding))
+                bottomMargin = dp(3)
             },
         )
 
@@ -263,6 +387,8 @@ class InputView(
             },
         )
 
+        updateCursorBarVisibility()
+
         add(
             popup.root,
             lParams(matchParent, matchParent) {
@@ -273,7 +399,8 @@ class InputView(
 
     private fun updateKeyboardSize() {
         bottomPaddingSpace.updateLayoutParams {
-            height = keyboardBottomPaddingPx
+            // 单屏模式底部只留系统导航栏高度，不再叠加主题内边距
+            height = if (service.isKeyboardOnSecondaryDisplay) keyboardBottomPaddingPx else 0
         }
         val sidePadding = keyboardSidePaddingPx
         val unset = LayoutParams.UNSET
@@ -384,5 +511,11 @@ class InputView(
         popup.root.removeAllViews()
         broadcaster.clear()
         super.onDetachedFromWindow()
+    }
+
+    companion object {
+        private const val BAR_SIDE_MARGIN = 14
+        private const val CURSOR_BAR_WIDTH = 320
+        private const val CURSOR_BAR_GAP = 8
     }
 }

@@ -17,6 +17,10 @@ import java.io.File
 
 object SoundEffectManager {
 
+    /** 随包音效目录（assets 同步到 shared），内置音效放这里。 */
+    private val sharedDir: File
+        get() = File(DataManager.sharedDataDir, "soundeffect")
+
     private val userDir: File
         get() {
             val dest = File(DataManager.userDataDir, "soundeffect")
@@ -35,8 +39,10 @@ object SoundEffectManager {
         ),
     )
 
-    private fun listSounds(): MutableList<SoundEffect> {
-        val files = userDir.listFiles { f -> f.name.endsWith("sound.yaml") }
+    private data class LocatedEffect(val dir: File, val effect: SoundEffect)
+
+    private fun listSounds(dir: File): List<LocatedEffect> {
+        val files = dir.listFiles { f -> f.isFile && f.name.endsWith("sound.yaml") }
         return files
             ?.mapNotNull decode@{ f ->
                 val effect = try {
@@ -50,41 +56,55 @@ object SoundEffectManager {
                     Timber.w(e, "Failed to decode sound effect descriptor '${f.absolutePath}'")
                     null
                 }
-                return@decode effect
-            }?.toMutableList() ?: mutableListOf()
+                return@decode effect?.let { LocatedEffect(dir, it) }
+            }?.toList() ?: emptyList()
     }
 
-    private fun getEffect(name: String) = userEffects.find { it.name == name }
+    /** 随包音效在前；用户目录里的同名音效覆盖随包版本。 */
+    private fun locateEffects(): List<LocatedEffect> {
+        val merged = LinkedHashMap<String, LocatedEffect>()
+        listSounds(sharedDir).forEach { merged[it.effect.name] = it }
+        listSounds(userDir).forEach { merged[it.effect.name] = it }
+        return merged.values.toList()
+    }
 
-    private val userEffects: MutableList<SoundEffect> get() = listSounds()
+    private var active: LocatedEffect? = null
 
     private var soundEffectPref by AppPrefs.defaultInstance().keyboard.customSoundEffect
 
     fun switchEffect(name: String) {
-        val effect = getEffect(name)
+        val effect = locateEffects().find { it.effect.name == name }
         if (effect == null) {
             Timber.w("Unknown sound effect '$name'")
             return
         }
-        activeSoundEffect = effect
+        active = effect
         soundEffectPref = name
         InputFeedbackManager.reloadSoundEffects()
     }
 
     fun init() {
-        activeSoundEffect = getEffect(soundEffectPref) ?: return
+        val located = locateEffects()
+        // 名字为空或音效已被删除时回落到第一个可用音效；选中项写回偏好，
+        // 设置页的摘要和选择对话框才能显示当前音效
+        val effect = located.find { it.effect.name == soundEffectPref } ?: located.firstOrNull()
+        active = effect
+        if (effect != null) {
+            soundEffectPref = effect.effect.name
+        }
     }
 
-    var activeSoundEffect: SoundEffect? = null
-        private set
+    val activeSoundEffect: SoundEffect?
+        get() = active?.effect
 
     val activeAudioPaths: List<String>
         get() {
-            return activeSoundEffect?.let { e ->
-                val subPath = e.folder
-                e.sound.map { userDir.resolve(subPath).resolve(it).path }
+            return active?.let { located ->
+                val subPath = located.effect.folder
+                val base = located.dir.resolve(subPath)
+                located.effect.sound.map { base.resolve(it).path }
             } ?: listOf()
         }
 
-    fun getAllSoundEffects(): List<SoundEffect> = userEffects
+    fun getAllSoundEffects(): List<SoundEffect> = locateEffects().map { it.effect }
 }

@@ -1,0 +1,21 @@
+Fluffy 按键音（keypress-1..5.wav）
+====================================
+
+来源 / Source
+-------------
+"Keyboard Soundpack #1 [Typing and Single Keystrokes]" by unicaegames
+https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes
+
+Keyboard used: Cherry KC 1000
+Recorded with: Shure SM7B
+Post-processed with: Izotope Neutron 2
+
+许可 / License
+--------------
+CC0 1.0 Universal (Public Domain Dedication)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+修改说明 / Modifications
+------------------------
+从原包的 32 个单键录音中挑选 5 个（原 keypress-004/006/013/017/030），
+截取起音后 90ms、淡出 8ms、峰值归一化，供 FluffyKeyboard 内置按键音使用。

@@ -31,6 +31,9 @@ import java.util.concurrent.ConcurrentHashMap
  * Manage the key press effects, such as vibration, sound, speaking and so on.
  */
 object InputFeedbackManager {
+    /** 只调强度、不调时长时的震动时长。 */
+    private const val DEFAULT_TAP_DURATION_MS = 15L
+
     private val keyboardPrefs = AppPrefs.defaultInstance().keyboard
 
     private var applicationContext: Context? = null
@@ -187,6 +190,10 @@ object InputFeedbackManager {
     ) {
         if (!vibrateOnKeyPress) return
         val duration: Long = vibrationDuration.toLong()
+        // 强度按 0-100% 配置；0 表示跟随系统默认强度。只调强度时也要生效，
+        // 此时用一个短促的默认时长代替系统 haptic。
+        val amplitude =
+            if (vibrationAmplitude <= 0) 0 else (vibrationAmplitude.coerceIn(1, 100) * 255 / 100)
         val hfc =
             if (longPress) {
                 HapticFeedbackConstants.LONG_PRESS
@@ -194,15 +201,16 @@ object InputFeedbackManager {
                 HapticFeedbackConstants.KEYBOARD_TAP
             }
 
-        if (duration != 0L) { // use vibrator
-            if (hasAmplitudeControl && vibrationAmplitude != 0) {
-                vibrator.vibrate(VibrationEffect.createOneShot(duration, vibrationAmplitude))
+        if (duration != 0L || amplitude != 0) {
+            val ms = if (duration != 0L) duration else DEFAULT_TAP_DURATION_MS
+            if (hasAmplitudeControl && amplitude != 0) {
+                vibrator.vibrate(VibrationEffect.createOneShot(ms, amplitude.coerceAtMost(255)))
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val ve = VibrationEffect.createOneShot(duration, VibrationEffect.DEFAULT_AMPLITUDE)
+                val ve = VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE)
                 vibrator.vibrate(ve)
             } else {
                 @Suppress("DEPRECATION")
-                vibrator.vibrate(duration)
+                vibrator.vibrate(ms)
             }
         } else {
             @Suppress("DEPRECATION")
@@ -259,12 +267,7 @@ object InputFeedbackManager {
                     KeyEvent.KEYCODE_ENTER -> AudioManager.FX_KEYPRESS_RETURN
                     else -> AudioManager.FX_KEYPRESS_STANDARD
                 }
-            val volume =
-                if (soundVolume == 0) {
-                    -1f
-                } else {
-                    soundVolume / 100f
-                }
+            val volume = soundVolume / 100f
             audioManager.playSoundEffect(
                 effect,
                 volume,

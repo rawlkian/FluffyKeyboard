@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import com.osfans.trime.R
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.core.SchemaItem
+import com.osfans.trime.core.StatusProto
 import com.osfans.trime.daemon.RimeSession
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.model.TextKeyboard
@@ -73,6 +74,9 @@ class KeyboardWindow(di: DI) :
 
     companion object : ResidentWindow.Key {
         lateinit var currentKeyboard: Keyboard
+
+        /** 单屏模式（输入框与键盘同屏）下键盘整体缩到 90%，给应用留出空间。 */
+        private const val SINGLE_SCREEN_HEIGHT_SCALE = 0.9f
     }
 
     override val key: ResidentWindow.Key
@@ -92,6 +96,7 @@ class KeyboardWindow(di: DI) :
     private var lastIsPortrait: Boolean? = null
     private var containerWidth: Int = 0
     private var allowedWidth: Int = 0
+    private var cachedPresentationMode: Boolean? = null
 
     private val onKeyboardViewLayoutChangeListener =
         View.OnLayoutChangeListener { v, left, _, right, _, _, _, _, _ ->
@@ -166,8 +171,22 @@ class KeyboardWindow(di: DI) :
         currentKeyboardId = target
         lastKeyboardId = target
 
+        val onSecondaryDisplay = service.isKeyboardOnSecondaryDisplay
+        if (cachedPresentationMode != null && cachedPresentationMode != onSecondaryDisplay) {
+            // 单屏/副屏模式切换会改变键盘整体高度，缓存失效
+            cachedKeyboards.clear()
+        }
+        cachedPresentationMode = onSecondaryDisplay
         val config = selectKeyboardConfig(target)
-        val keyboard = activeKeyboard ?: Keyboard(context, theme, computeAllowedWidth(), config)
+        val heightScale = if (onSecondaryDisplay) 1f else SINGLE_SCREEN_HEIGHT_SCALE
+        val keyboard = activeKeyboard ?: Keyboard(
+            context,
+            theme,
+            computeAllowedWidth(),
+            config,
+            heightScale,
+        )
+        Timber.d("attachKeyboard: target=$target presentation=$onSecondaryDisplay scale=$heightScale height=${keyboard.keyboardHeight}")
         val view = currentKeyboardView ?: KeyboardView(context, theme, keyboard, popup, service, keyboardActionListener, enterKeyDisplay)
 
         if (activeKeyboard == null) {
@@ -197,6 +216,8 @@ class KeyboardWindow(di: DI) :
             keyboardView.apply {
                 (it.parent as? android.view.ViewGroup)?.removeView(it)
                 add(it, lParams(matchParent, matchParent))
+                // 刚挂载时 rime 状态可能还没就绪，晚一拍重绘一次让空格键的语言小字出现
+                it.postDelayed({ it.invalidateAllKeys() }, 600)
             }
         }
     }
@@ -373,6 +394,16 @@ class KeyboardWindow(di: DI) :
         dispatchCapsState { on, shifted ->
             activeKeyboard?.setShifted(on, shifted)?.let { if (it) currentKeyboardView?.invalidateAllKeys() }
         }
+    }
+
+    /** 空格键上的语言小字取自 rime 状态，方案/直输变化后需重绘。 */
+    private var lastLanguageStatus: Pair<String, Boolean>? = null
+
+    override fun onInputStatusUpdate(value: StatusProto) {
+        val now = value.schemaId to value.isAsciiMode
+        if (now == lastLanguageStatus) return
+        lastLanguageStatus = now
+        if (now.first.isNotEmpty()) currentKeyboardView?.invalidateAllKeys()
     }
 
     override fun onRimeSchemaUpdated(schema: SchemaItem) {

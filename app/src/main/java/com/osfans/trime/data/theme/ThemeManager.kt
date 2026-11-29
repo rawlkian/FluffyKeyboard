@@ -29,6 +29,11 @@ object ThemeManager {
         return sharedThemes + userThemes
     }
 
+    // 本产品只提供 Fluffy 主题；随包的 Trime 标准主题仅作为加载失败时的兜底，不进选择列表
+    private val internalThemeIds = setOf("trime", "tongwenfeng.trime")
+
+    fun getSelectableThemes(): List<ThemeItem> = getAllThemes().filterNot { it.configId in internalThemeIds }
+
     private lateinit var _activeTheme: Theme
 
     private var _activeFindings: List<ThemeDiagnostics.Finding>? = null

@@ -19,7 +19,6 @@ import com.osfans.trime.ime.candidates.popup.PopupCandidatesLayout
 import com.osfans.trime.ime.candidates.popup.PopupCandidatesMode
 import com.osfans.trime.ime.composition.PopupPosition
 import com.osfans.trime.ime.core.InlinePreeditMode
-import com.osfans.trime.util.InputMethodUtils
 import com.osfans.trime.util.appContext
 import java.lang.ref.WeakReference
 
@@ -105,15 +104,7 @@ class AppPrefs(
         val asciiSwitchTips = switch(R.string.ascii_switch_tips, ASCII_SWITCH_TIPS, true)
         val inlineSuggestions = switch(R.string.inline_suggestions, INLINE_SUGGESTIONS, true)
 
-        val preferredVoiceInput = list(
-            R.string.preferred_voice_input,
-            PREFERRED_VOICE_INPUT,
-            "",
-            { InputMethodUtils.voiceInputMethods().map { it.first.packageName } },
-            { ctx ->
-                InputMethodUtils.voiceInputMethods().map { it.first.loadLabel(ctx.packageManager) }
-            },
-        )
+        val preferredVoiceInput = string(PREFERRED_VOICE_INPUT, "")
     }
 
     /**
@@ -172,15 +163,8 @@ class AppPrefs(
             ALWAYS(R.string.always),
         }
 
-        val landscapeMode = enum(R.string.enable_landscape_mode, LANDSCAPE_MODE, LandscapeMode.NEVER)
-        val splitSpacePercent = int(
-            R.string.split_space_percent,
-            SPLIT_SPACE_PERCENT,
-            100,
-            0,
-            200,
-            "%",
-        )
+        val landscapeMode = enum(LANDSCAPE_MODE, LandscapeMode.NEVER)
+        val splitSpacePercent = int(SPLIT_SPACE_PERCENT, 100)
 
         val useSoftCursor = switch(R.string.use_soft_cursor, USE_SOFT_CURSOR, true)
 
@@ -188,29 +172,28 @@ class AppPrefs(
         val hideKeySymbol = switch(R.string.hide_key_symbol, HIDE_KEY_SYMBOL, false)
         val hideKeyHint = switch(R.string.hide_key_hint, HIDE_KEY_HINT, false)
 
-        val soundOnKeyPress = switch(R.string.sound_on_keypress, SOUND_ON_KEYPRESS, false)
+        val soundOnKeyPress = switch(R.string.sound_on_keypress, SOUND_ON_KEYPRESS, true)
         val soundVolume = int(
             R.string.sound_volume,
             KEY_SOUND_VOLUME,
-            10,
+            60,
             0,
             100,
             "%",
-            defaultLabel = R.string.system_default,
         ) { soundOnKeyPress.getValue() }
 
         val useCustomSoundEffect = switch(
             R.string.custom_sound_effect_enabled,
             USE_CUSTOM_SOUND_EFFECT,
-            false,
+            true,
         ) { soundOnKeyPress.getValue() }
         val customSoundEffect = string(
             R.string.custom_sound_effect_name,
             CUSTOM_SOUND_EFFECT,
-            "",
+            "Fluffy 按键音",
         ) { soundOnKeyPress.getValue() && useCustomSoundEffect.getValue() }
 
-        val vibrateOnKeyPress = switch(R.string.vibrate_on_key_press, VIBRATE_ON_KEY_PRESS, false)
+        val vibrateOnKeyPress = switch(R.string.vibrate_on_key_press, VIBRATE_ON_KEY_PRESS, true)
         val vibrateOnKeyRelease = switch(
             R.string.vibrate_on_key_release,
             VIBRATE_ON_KEY_RELEASE,
@@ -238,12 +221,13 @@ class AppPrefs(
             VIBRATION_AMPLITUDE,
             0,
             0,
-            255,
+            100,
+            "%",
             defaultLabel = R.string.system_default,
         ) { vibrateOnKeyPress.getValue() }
 
-        val speakOnKeyPress = switch(R.string.speak_on_keypress, SPEAK_ON_KEYPRESS, false)
-        val speakOnCommit = switch(R.string.speak_on_commit, SPEAK_ON_COMMIT, false)
+        val speakOnKeyPress = bool(SPEAK_ON_KEYPRESS, false)
+        val speakOnCommit = bool(SPEAK_ON_COMMIT, false)
         val popupOnKeyPress = switch(R.string.popup_on_key_press, POPUP_ON_KEY_PRESS, false)
         val expandKeypressArea = switch(R.string.expand_keypress_area_to_edge, EXPAND_KEYPRESS_AREA, false)
         val swipeTravel = int(
@@ -334,14 +318,14 @@ class AppPrefs(
             },
         )
 
-        val hookCtrlA = switch(R.string.hook_ctrl_a, HOOK_CTRL_A, false)
-        val hookCtrlCV = switch(R.string.hook_ctrl_cv, HOOK_CTRL_CV, false)
-        val hookCtrlLR = switch(R.string.hook_ctrl_lr, HOOK_CTRL_LR, false)
-        val hookCtrlZY = switch(R.string.hook_ctrl_zy, HOOK_CTRL_ZY, false)
-        val hookShiftSpace = switch(R.string.hook_shift_space, HOOK_SHIFT_SPACE, false)
-        val hookShiftNum = switch(R.string.hook_shift_num, HOOK_SHIFT_NUM, false)
-        val hookShiftSymbol = switch(R.string.hook_shift_symbol, HOOK_SHIFT_SYMBOL, false)
-        val hookShiftArrow = switch(R.string.hook_shift_arrow, HOOK_SHIFT_ARROW, true)
+        val hookCtrlA = bool(HOOK_CTRL_A, false)
+        val hookCtrlCV = bool(HOOK_CTRL_CV, false)
+        val hookCtrlLR = bool(HOOK_CTRL_LR, false)
+        val hookCtrlZY = bool(HOOK_CTRL_ZY, false)
+        val hookShiftSpace = bool(HOOK_SHIFT_SPACE, false)
+        val hookShiftNum = bool(HOOK_SHIFT_NUM, false)
+        val hookShiftSymbol = bool(HOOK_SHIFT_SYMBOL, false)
+        val hookShiftArrow = bool(HOOK_SHIFT_ARROW, true)
     }
 
     class Candidates(
@@ -401,18 +385,8 @@ class AppPrefs(
             CLIPBOARD_LIMIT,
             10,
         ) { clipboardListening.getValue() }
-        val clipboardCompareRules = editText(
-            R.string.clipboard_compare_rules,
-            CLIPBOARD_COMPARE_RULES,
-            "",
-            R.string.a_regular_expression_per_line,
-        ) { clipboardListening.getValue() }
-        val clipboardOutputRules = editText(
-            R.string.clipboard_output_rules,
-            CLIPBOARD_OUTPUT_RULES,
-            "",
-            R.string.a_regular_expression_per_line,
-        ) { clipboardListening.getValue() }
+        val clipboardCompareRules = string(CLIPBOARD_COMPARE_RULES, "")
+        val clipboardOutputRules = string(CLIPBOARD_OUTPUT_RULES, "")
         val clipboardSuggestion = switch(
             R.string.clipboard_suggestion,
             CLIPBOARD_SUGGESTION,

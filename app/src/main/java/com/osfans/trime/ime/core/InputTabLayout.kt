@@ -6,6 +6,7 @@
 package com.osfans.trime.ime.core
 
 import android.content.Context
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.view.Gravity
 import android.widget.LinearLayout
@@ -27,7 +28,14 @@ class InputTabLayout(context: Context) : LinearLayout(context) {
 
         var position: Int = -1
 
-        val label = textView()
+        val label =
+            textView {
+                includeFontPadding = false
+                gravity = gravityCenter
+                addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    centerTextInk()
+                }
+            }
 
         override val root = view(::GestureFrame) {
             add(
@@ -36,6 +44,20 @@ class InputTabLayout(context: Context) : LinearLayout(context) {
                     gravity = gravityCenter
                 },
             )
+        }
+
+        /**
+         * RHR 字体的 ascent 远大于 descent，按行框中线排字会整体偏下，
+         * 这里按字墨框把字形中心对到视图中心，保证与顶栏按钮同一条中线。
+         */
+        fun centerTextInk() {
+            val text = label.text ?: return
+            if (text.isEmpty()) return
+            val metrics = label.paint.fontMetrics
+            val bounds = Rect()
+            label.paint.getTextBounds(text.toString(), 0, text.length, bounds)
+            val inkCenterY = -metrics.ascent + (bounds.top + bounds.bottom) / 2f
+            label.translationY = label.height / 2f - inkCenterY
         }
 
         fun setLabel(str: String) {

@@ -15,14 +15,19 @@ import android.graphics.drawable.StateListDrawable
 import android.graphics.drawable.shapes.OvalShape
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.mikepenz.iconics.IconicsDrawable
 import com.mikepenz.iconics.utils.sizeDp
+import com.osfans.trime.R
+import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.data.theme.model.ToolBar
 import com.osfans.trime.ime.core.AutoScaleTextView
 import com.osfans.trime.ime.keyboard.GestureFrame
 import com.osfans.trime.ime.keyboard.KeyboardWindow
+import com.osfans.trime.util.GradientTintDrawable
+import com.osfans.trime.util.IisuPalette
 import splitties.dimensions.dp
 import splitties.views.dsl.core.add
 import splitties.views.dsl.core.imageView
@@ -74,7 +79,6 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
         @DrawableRes icon: Int,
         scope: ThemeScope,
     ) : this(context, scope) {
-        applyIconTint()
         image.padding = dp(4)
         setIcon(icon)
     }
@@ -110,10 +114,24 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
         applyConfigColors(config)
     }
 
+    private var iconRes = 0
+
     /** Applies the tint of icon-only buttons; re-run on scheme switches. */
     private fun applyIconTint() {
-        image.imageTintList =
-            ColorStateList.valueOf(scope.colors.candidateTextColor)
+        val colorful = ColorManager.isColorfulIcons
+        val res =
+            if (iconRes != 0 && colorful) COLORFUL_ICON_OVERRIDES[iconRes] ?: iconRes else iconRes
+        val family = if (iconRes != 0 && colorful) IisuPalette.familyForResource(context, res) else null
+        val base = family?.let { ContextCompat.getDrawable(context, res) }
+        if (family != null && base != null) {
+            image.imageTintList = null
+            image.imageDrawable =
+                GradientTintDrawable(base, family.gradientFrom, family.gradientTo)
+            return
+        }
+        // 从彩色方案切回时要把渐变包装还原成原始资源
+        if (iconRes != 0) image.imageResource = iconRes
+        image.imageTintList = ColorStateList.valueOf(scope.colors.candidateTextColor)
     }
 
     /** Applies scheme-dependent colors; re-run on scheme switches. */
@@ -168,7 +186,9 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
     }
 
     fun setIcon(@DrawableRes src: Int) {
+        iconRes = src
         image.imageResource = src
+        applyIconTint()
         label.isVisible = false
         image.isVisible = true
     }
@@ -236,5 +256,10 @@ class ToolButton(context: Context, private val scope: ThemeScope) : GestureFrame
 
     companion object {
         private val IMAGE_PATTERN = ".*\\.(png|jpg|gif|webp)$".toRegex()
+
+        /** 彩色方案里换成轮廓/线性图标，黑白方案仍用原图标。 */
+        private val COLORFUL_ICON_OVERRIDES = mapOf(
+            R.drawable.ic_baseline_arrow_drop_down_24 to R.drawable.ic_baseline_expand_more_24,
+        )
     }
 }

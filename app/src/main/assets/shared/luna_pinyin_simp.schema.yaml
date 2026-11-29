@@ -1,1 +1,42 @@
-../../../../data/rime/luna-pinyin/luna_pinyin_simp.schema.yaml
+# Rime schema
+# encoding: utf-8
+
+__include: luna_pinyin.schema:/
+
+schema:
+  schema_id: luna_pinyin_simp
+  name: 中文
+  version: "0.23"
+  author:
+    - 佛振 <chen.sst@gmail.com>
+  description: |
+    拼音输入，简体／繁体输出可切换。
+
+switches:
+  - name: ascii_mode
+    reset: 0
+    states: [ 中文, 西文 ]
+  - name: full_shape
+    states: [ 半角, 全角 ]
+  - name: zh_hant
+    states: [ 简体, 繁体 ]
+  - name: ascii_punct
+    states: [ 。，, ．， ]
+
+engine:
+  # 词库和语言模型以简体为主，繁体输出走 s2t 转换
+  filters:
+    - simplifier@hant
+    - uniquifier
+
+translator:
+  prism: luna_pinyin_simp
+
+hant:
+  option_name: zh_hant
+  opencc_config: s2t_std.json
+
+key_binder:
+  bindings/+:
+    - { when: always, accept: Control+Shift+4, toggle: zh_hant }
+    - { when: always, accept: Control+Shift+dollar, toggle: zh_hant }

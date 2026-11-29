@@ -15,7 +15,6 @@ import android.view.Gravity
 import android.widget.TextView
 import androidx.core.graphics.withSave
 import kotlin.math.ceil
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -102,25 +101,12 @@ constructor(
         if (needsMeasureText) {
             val paint = paint
             paint.getFontMetrics(fontMetrics)
-            val codePointCount = Character.codePointCount(text, 0, text.length)
-            if (codePointCount == 1) {
-                // use actual text bounds when there is only one "character",
-                // eg. full-width punctuation
-                CharArray(text.length).also {
-                    TextUtils.getChars(text, 0, text.length, it, 0)
-                    paint.getTextBounds(it, 0, text.length, textBounds)
-                }
-            } else {
-                textBounds.set(
-                    // left =
-                    0,
-                    // top =
-                    floor(fontMetrics.top).toInt(),
-                    // right =
-                    ceil(paint.measureText(text, 0, text.length)).toInt(),
-                    // bottom =
-                    ceil(fontMetrics.bottom).toInt(),
-                )
+            // Always measure the ink bounds: CJK fonts can carry oversized
+            // ascent/descent metrics, which made multi-char candidates shrink
+            // far more than single-char ones.
+            CharArray(text.length).also {
+                android.text.TextUtils.getChars(text, 0, text.length, it, 0)
+                paint.getTextBounds(it, 0, text.length, textBounds)
             }
             needsMeasureText = false
         }

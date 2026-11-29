@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 3DS 风格设置界面：白键帽卡片 + 银灰底 + 蓝色强调 -->
+    <style name="PreferenceThemeOverlay.3DS" parent="PreferenceThemeOverlay">
+        <item name="preferenceStyle">@style/Preference.3DS</item>
+        <item name="preferenceCategoryStyle">@style/Preference.3DS.Category</item>
+        <item name="preferenceCategoryTitleTextColor">@color/fk_text_secondary</item>
+        <item name="checkBoxPreferenceStyle">@style/Preference.3DS.CheckBox</item>
+        <item name="switchPreferenceStyle">@style/Preference.3DS.SwitchLegacy</item>
+        <item name="switchPreferenceCompatStyle">@style/Preference.3DS.Switch</item>
+        <item name="dialogPreferenceStyle">@style/Preference.3DS.Dialog</item>
+        <item name="editTextPreferenceStyle">@style/Preference.3DS.EditText</item>
+        <item name="dropdownPreferenceStyle">@style/Preference.3DS.Dropdown</item>
+        <item name="seekBarPreferenceStyle">@style/Preference.3DS.SeekBar</item>
+    </style>
+
+    <style name="Preference.3DS" parent="Preference.Material">
+        <item name="android:layout">@layout/preference_3ds</item>
+    </style>
+
+    <style name="Preference.3DS.Category" parent="Preference.Category.Material">
+        <item name="android:layout">@layout/preference_3ds_category</item>
+    </style>
+
+    <style name="Preference.3DS.CheckBox" parent="Preference.CheckBoxPreference.Material">
+        <item name="android:layout">@layout/preference_3ds</item>
+    </style>
+
+    <style name="Preference.3DS.Switch" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="android:layout">@layout/preference_3ds</item>
+        <item name="android:widgetLayout">@layout/preference_widget_switch_3ds</item>
+    </style>
+
+    <style name="Preference.3DS.SwitchLegacy" parent="Preference.SwitchPreference.Material">
+        <item name="android:layout">@layout/preference_3ds</item>
+        <item name="android:widgetLayout">@layout/preference_widget_switch_3ds</item>
+    </style>
+
+    <style name="Preference.3DS.Dialog" parent="Preference.DialogPreference.Material">
+        <item name="android:layout">@layout/preference_3ds</item>
+    </style>
+
+    <style name="Preference.3DS.EditText" parent="Preference.DialogPreference.EditTextPreference.Material">
+        <item name="android:layout">@layout/preference_3ds</item>
+    </style>
+
+    <style name="Preference.3DS.Dropdown" parent="Preference.DropDown.Material">
+        <item name="android:layout">@layout/preference_3ds_dropdown</item>
+    </style>
+
+    <style name="Preference.3DS.SeekBar" parent="Preference.SeekBarPreference.Material">
+        <item name="android:layout">@layout/preference_3ds_seekbar</item>
+    </style>
+
+    <style name="Theme.AppCompat.Light.Dialog.Alert.3DS" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="colorAccent">@color/fk_blue</item>
+        <item name="android:windowBackground">@drawable/dialog_3ds_panel</item>
+        <item name="android:windowMinWidthMajor">40%</item>
+        <item name="android:windowMinWidthMinor">55%</item>
+    </style>
+
+    <style name="Widget.Trime.Switch3DS" parent="Widget.AppCompat.CompoundButton.Switch">
+        <item name="android:track">@drawable/switch_3ds_track</item>
+        <item name="android:thumb">@drawable/switch_3ds_thumb</item>
+        <item name="android:switchMinWidth">46dp</item>
+    </style>
+
+    <!-- IME 内弹窗：白面板画在布局自身，窗口背景透明 -->
+    <style name="Theme.Trime.Dialog3DS" parent="@android:style/Theme.DeviceDefault.Light.Dialog">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowMinWidthMajor">55%</item>
+        <item name="android:windowMinWidthMinor">70%</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

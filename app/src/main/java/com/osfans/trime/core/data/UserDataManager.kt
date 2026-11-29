@@ -45,6 +45,7 @@ object UserDataManager {
       patch:
         schema_list:
           - schema: luna_pinyin
+          - schema: japanese
           - schema: luna_pinyin_simp
     """
 

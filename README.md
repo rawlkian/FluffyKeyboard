@@ -4,6 +4,14 @@ SPDX-FileCopyrightText: 2015 - 2024 Rime community
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
+# FluffyKeyboard
+
+FluffyKeyboard 是基于 [Trime](https://github.com/osfans/trime) 的 Android 输入法分支，为 **AYN Thor 双屏掌机** 定制：iiSU 玻璃质感主题、简体中文与日语方案、单屏与副屏 Presentation 两种键盘模式、内置按键音与震动反馈。
+
+- 构建：`BUILD_ABI=arm64-v8a ./gradlew assembleRelease`（JDK 21 + Android SDK；release 签名由 `keystore.properties` 提供）
+- 许可：GPL-3.0-or-later，版权归 Rime community 及各位贡献者
+- 以下为 Trime 原文档。
+
 # Trime
 
 Rime IME for Android

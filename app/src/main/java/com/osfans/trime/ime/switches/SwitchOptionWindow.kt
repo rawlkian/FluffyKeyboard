@@ -106,11 +106,7 @@ class SwitchOptionWindow(di: DI) :
                 when (entry) {
                     is SwitchOptionEntry.Static -> when (entry.type) {
                         SwitchOptionEntry.Static.Type.SchemaList -> showDialog { r ->
-                            EnabledSchemaPickerDialog.build(r, service.lifecycleScope, context) {
-                                setNegativeButton(R.string.enable_schemata) { _, _ ->
-                                    AppUtils.launchMainToSchemaList(context)
-                                }
-                            }
+                            EnabledSchemaPickerDialog.build(r, service.lifecycleScope, context)
                         }
 
                         SwitchOptionEntry.Static.Type.UpdateConfig -> rime.launchOnReady { r ->

@@ -6,7 +6,6 @@
 package com.osfans.trime.ui.main
 
 import android.os.Bundle
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
@@ -14,7 +13,7 @@ import androidx.preference.PreferenceGroup
 import com.osfans.trime.R
 import com.osfans.trime.ui.common.PaddingPreferenceFragment
 import com.osfans.trime.util.addCategory
-import com.osfans.trime.util.addPreference
+import com.osfans.trime.util.addFontIconPreference
 import com.osfans.trime.util.navigateWithAnim
 
 class MainFragment : PaddingPreferenceFragment() {
@@ -32,10 +31,10 @@ class MainFragment : PaddingPreferenceFragment() {
 
     private fun PreferenceGroup.addDestinationPreference(
         @StringRes title: Int,
-        @DrawableRes icon: Int,
+        fontIcon: String,
         route: NavigationRoute,
     ) {
-        addPreference(title, icon = icon) {
+        addFontIconPreference(title, fontIcon) {
             findNavController().navigateWithAnim(route)
         }
     }
@@ -47,49 +46,44 @@ class MainFragment : PaddingPreferenceFragment() {
         preferenceScreen = preferenceManager.createPreferenceScreen(requireContext()).apply {
             addDestinationPreference(
                 R.string.schemata,
-                R.drawable.ic_round_view_list_24,
+                "cmd_view_list_outline",
                 NavigationRoute.SchemaList,
             )
             addDestinationPreference(
                 R.string.user_dictionary,
-                R.drawable.ic_baseline_book_24,
+                "cmd_bookmark_outline",
                 NavigationRoute.UserDict,
             )
             addDestinationPreference(
                 R.string.profile,
-                R.drawable.ic_baseline_snippet_folder_24,
+                "cmd_folder_outline",
                 NavigationRoute.Profile,
             )
             addCategory("") {
                 isIconSpaceReserved = false
                 addDestinationPreference(
                     R.string.general,
-                    R.drawable.ic_baseline_tune_24,
+                    "cmd_tune",
                     NavigationRoute.General,
                 )
                 addDestinationPreference(
                     R.string.virtual_keyboard,
-                    R.drawable.ic_baseline_keyboard_24,
+                    "cmd_keyboard_outline",
                     NavigationRoute.VirtualKeyboard,
                 )
                 addDestinationPreference(
-                    R.string.candidates_window,
-                    R.drawable.ic_baseline_list_alt_24,
-                    NavigationRoute.CandidatesWindow,
-                )
-                addDestinationPreference(
                     R.string.theme,
-                    R.drawable.ic_baseline_color_lens_24,
+                    "cmd_palette_outline",
                     NavigationRoute.Theme,
                 )
                 addDestinationPreference(
                     R.string.clipboard,
-                    R.drawable.ic_clipboard_24,
+                    "cmd_clipboard_outline",
                     NavigationRoute.Clipboard,
                 )
                 addDestinationPreference(
                     R.string.advanced,
-                    R.drawable.ic_baseline_more_horiz_24,
+                    "cmd_dots_horizontal",
                     NavigationRoute.Advanced,
                 )
             }

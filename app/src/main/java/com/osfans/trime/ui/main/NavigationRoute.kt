@@ -11,7 +11,6 @@ import androidx.navigation.createGraph
 import androidx.navigation.fragment.fragment
 import com.osfans.trime.R
 import com.osfans.trime.ui.main.settings.AdvancedSettingsFragment
-import com.osfans.trime.ui.main.settings.CandidatesSettingsFragment
 import com.osfans.trime.ui.main.settings.ClipboardSettingsFragment
 import com.osfans.trime.ui.main.settings.GeneralSettingsFragment
 import com.osfans.trime.ui.main.settings.KeyboardSettingsFragment
@@ -42,9 +41,6 @@ sealed class NavigationRoute : Parcelable {
 
     @Serializable
     data object VirtualKeyboard : NavigationRoute()
-
-    @Serializable
-    data object CandidatesWindow : NavigationRoute()
 
     @Serializable
     data object Theme : NavigationRoute()
@@ -87,9 +83,6 @@ sealed class NavigationRoute : Parcelable {
             }
             fragment<KeyboardSettingsFragment, VirtualKeyboard> {
                 label = ctx.getString(R.string.virtual_keyboard)
-            }
-            fragment<CandidatesSettingsFragment, CandidatesWindow> {
-                label = ctx.getString(R.string.candidates_window)
             }
             fragment<ThemeSettingsFragment, Theme> {
                 label = ctx.getString(R.string.theme)

@@ -100,17 +100,6 @@ abstract class BaseInputView(
 
     private val navBarBackground by ThemeManager.prefs.navbarBackground
 
-    private val navBarFrameHeight: Int
-        get() {
-            @SuppressLint("DiscouragedApi")
-            val resId = resources.getIdentifier("navigation_bar_frame_height", "dimen", "android")
-            return try {
-                resources.getDimensionPixelSize(resId)
-            } catch (_: Resources.NotFoundException) {
-                dp(FALLBACK_NAVBAR_HEIGHT)
-            }
-        }
-
     private val ignoreSystemGestureInsets by AppPrefs.defaultInstance().advanced.ignoreSystemGestureInsets
 
     protected fun getNavBarBottomInset(windowInsets: WindowInsets): Int {
@@ -127,8 +116,8 @@ abstract class BaseInputView(
             val navBarsBottom = insets.getInsets(navBars).bottom
             if (gesturesBottom > 0) 0 else navBarsBottom
         } else {
-            val insetsBottom = insets.getInsets(navBars or gestures).bottom
-            if (insetsBottom > 0) max(insetsBottom, navBarFrameHeight) else insetsBottom
+            // 只按系统栏实际高度留白；frame height 是手势预留区，会让键盘与系统条之间空出一整条
+            insets.getInsets(navBars or gestures).bottom
         }
     }
 

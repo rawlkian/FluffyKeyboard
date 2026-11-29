@@ -8,6 +8,7 @@ package com.osfans.trime.ime.candidates
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.View
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
@@ -17,6 +18,7 @@ import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.data.theme.model.GeneralStyle
 import com.osfans.trime.ime.core.AutoScaleTextView
 import com.osfans.trime.ime.keyboard.GestureFrame
+import com.osfans.trime.util.mixColor
 import com.osfans.trime.util.roundedRippleDrawable
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.baselineToBaselineOf
@@ -166,9 +168,23 @@ class CandidateItemUi(
         val tColor = if (highlighted) hlTextColor else textColor
         val cColor = if (highlighted) hlCommentColor else commentColor
         val cornerRadius = ctx.dp(theme.style.candidateCornerRadius)
-        val contentColor = if (highlighted) hlBackColor else Color.TRANSPARENT
 
-        content.background = roundedRippleDrawable(hlBackColor, cornerRadius, contentColor)
+        // 高亮项做成带竖向渐变的玻璃胶囊，普通项保持透明水波
+        content.background = if (highlighted) {
+            val pill = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                gradientType = GradientDrawable.LINEAR_GRADIENT
+                orientation = GradientDrawable.Orientation.TOP_BOTTOM
+                colors = intArrayOf(
+                    mixColor(hlBackColor, Color.WHITE, 0.16f),
+                    mixColor(hlBackColor, Color.BLACK, 0.10f),
+                )
+                this.cornerRadius = cornerRadius
+            }
+            roundedRippleDrawable(hlBackColor, cornerRadius, pill)
+        } else {
+            roundedRippleDrawable(hlBackColor, cornerRadius, Color.TRANSPARENT)
+        }
         text.text = item.text
         text.setTextColor(tColor)
 

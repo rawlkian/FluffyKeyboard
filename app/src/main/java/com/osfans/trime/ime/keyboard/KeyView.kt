@@ -8,18 +8,28 @@ package com.osfans.trime.ime.keyboard
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.view.KeyEvent
 import com.mikepenz.iconics.IconicsDrawable
 import com.mikepenz.iconics.utils.sizeDp
+import com.osfans.trime.daemon.RimeDaemon
+import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.popup.PopupAction
 import com.osfans.trime.ime.popup.PopupDelegate
+import com.osfans.trime.util.GradientTintDrawable
+import com.osfans.trime.util.IisuIcons
+import com.osfans.trime.util.IisuPalette
 import com.osfans.trime.util.sp
 import splitties.dimensions.dp
 import timber.log.Timber
@@ -275,10 +285,11 @@ class KeyView(
             if (it == "enter_labels") keyboardView.labelEnter else it
         }
 
-        if (label.isNotEmpty()) {
+        if (isLanguageSwitchKey() && drawLanguageBadge(canvas)) {
+            // 徽标已画，跳过普通图标
+        } else if (label.isNotEmpty()) {
             drawLabel(canvas, label)
         }
-
         val symbol = key.symbolLabel
         if (symbol.isNotEmpty()) {
             drawSymbol(canvas, symbol)
@@ -293,6 +304,23 @@ class KeyView(
     private fun drawBackground(canvas: Canvas, k: Key) {
         val bg = k.getBackgroundDrawable() ?: return
 
+        val use3ds =
+            theme.style.keyCapStyle.equals("3ds", ignoreCase = true) &&
+                bg is GradientDrawable &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+        val useSoft =
+            theme.style.keyCapStyle.equals("soft", ignoreCase = true) &&
+                bg is GradientDrawable
+        val fill = if (use3ds || useSoft) (bg as GradientDrawable).color?.defaultColor else null
+        if (use3ds && fill != null) {
+            draw3dsKey(canvas, k, fill)
+            return
+        }
+        if (useSoft && fill != null) {
+            drawSoftKey(canvas, k, fill)
+            return
+        }
+
         if (bg is GradientDrawable) {
             k.roundCorner.takeIf { it > 0f }?.let { bg.cornerRadius = dp(it) }
             k.keyBorder.takeIf { it > 0 }?.let { bg.setStroke(dp(it), k.getBorderColor()) }
@@ -305,6 +333,195 @@ class KeyView(
             height - paddingBottom,
         )
         bg.draw(canvas)
+    }
+
+    private val capFacePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val capWallPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val capStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val capGlossPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val capRect = RectF()
+
+    private fun mixColor(color: Int, other: Int, ratio: Float): Int {
+        val r = (Color.red(color) + (Color.red(other) - Color.red(color)) * ratio).toInt()
+        val g = (Color.green(color) + (Color.green(other) - Color.green(color)) * ratio).toInt()
+        val b = (Color.blue(color) + (Color.blue(other) - Color.blue(color)) * ratio).toInt()
+        return Color.argb(Color.alpha(color), r, g, b)
+    }
+
+    /** 3DS 键帽：顶部受光的圆角面 + 底部侧壁 + 细描边，按下时面下沉重绘。 */
+    private fun draw3dsKey(canvas: Canvas, k: Key, fill: Int) {        val left = paddingLeft.toFloat()
+        val top = paddingTop.toFloat()
+        val right = (width - paddingRight).toFloat()
+        val bottom = (height - paddingBottom).toFloat()
+        val radius = dp(k.roundCorner.coerceAtLeast(0f)).toFloat()
+        val pressed = k.isPressed
+        val lip = dp(if (pressed) 1f else 4.5f).toFloat()
+
+        // 侧壁：整块略深的底，键帽的“厚度”
+        capWallPaint.color = mixColor(fill, Color.BLACK, 0.30f)
+        capRect.set(left, top, right, bottom)
+        canvas.drawRoundRect(capRect, radius, radius, capWallPaint)
+
+        // 键面：上浅下深的轻微渐变，按下时下沉、露出的侧壁变薄
+        val faceBottom = bottom - lip
+        capFacePaint.shader = LinearGradient(
+            0f,
+            top,
+            0f,
+            faceBottom,
+            mixColor(fill, Color.WHITE, 0.28f),
+            mixColor(fill, Color.BLACK, 0.06f),
+            Shader.TileMode.CLAMP,
+        )
+        capRect.set(left, top, right, faceBottom)
+        canvas.drawRoundRect(capRect, radius, radius, capFacePaint)
+        capFacePaint.shader = null
+
+        // 描边
+        capStrokePaint.color = k.getBorderColor()
+        capStrokePaint.strokeWidth = dp(1f).toFloat()
+        capRect.set(
+            left + capStrokePaint.strokeWidth / 2,
+            top + capStrokePaint.strokeWidth / 2,
+            right - capStrokePaint.strokeWidth / 2,
+            bottom - capStrokePaint.strokeWidth / 2,
+        )
+        canvas.drawRoundRect(capRect, radius, radius, capStrokePaint)
+
+        // 顶部高光短线，给白色键帽一点塑料感
+        if (!pressed) {
+            capGlossPaint.style = Paint.Style.STROKE
+            capGlossPaint.color = Color.argb(0x66, 0xFF, 0xFF, 0xFF)
+            capGlossPaint.strokeWidth = dp(1f).toFloat()
+            val inset = radius * 0.75f
+            val y = top + dp(1.5f)
+            canvas.drawLine(left + inset, y, right - inset, y, capGlossPaint)
+        }
+    }
+
+    /**
+     * 柔和键帽：底缘柔和投影 + 上亮下暗渐变面 + 顶部玻璃高光 + 细描边。
+     * 按下时面下沉、高光减弱，保持扁平但有一点"浮起"的质感。
+     */
+    private fun drawSoftKey(canvas: Canvas, k: Key, fill: Int) {
+        val left = paddingLeft.toFloat()
+        val top = paddingTop.toFloat()
+        val right = (width - paddingRight).toFloat()
+        val bottom = (height - paddingBottom).toFloat()
+        val radius = dp(k.roundCorner.coerceAtLeast(0f)).toFloat()
+        val pressed = k.isPressed
+        val sink = if (pressed) dp(1.5f) else 0f
+
+        // 投影：两圈低透明度外扩阴影，营造浮起感（按下时几乎消失）
+        if (!pressed) {
+            capWallPaint.color = Color.argb(0x14, 0x2C, 0x5B, 0x7A)
+            capRect.set(
+                left + dp(1f),
+                top + dp(3.5f),
+                right - dp(1f),
+                bottom + dp(1f),
+            )
+            canvas.drawRoundRect(capRect, radius, radius, capWallPaint)
+            capWallPaint.color = Color.argb(0x0A, 0x2C, 0x5B, 0x7A)
+            capRect.set(
+                left + dp(2.5f),
+                top + dp(6f),
+                right - dp(2.5f),
+                bottom + dp(3f),
+            )
+            canvas.drawRoundRect(capRect, radius, radius, capWallPaint)
+        }
+
+        // 键面：上亮下暗的柔和渐变
+        capFacePaint.shader = LinearGradient(
+            0f,
+            top + sink,
+            0f,
+            bottom + sink,
+            mixColor(fill, Color.WHITE, 0.32f),
+            mixColor(fill, Color.BLACK, 0.05f),
+            Shader.TileMode.CLAMP,
+        )
+        capRect.set(left, top + sink, right, bottom + sink)
+        canvas.drawRoundRect(capRect, radius, radius, capFacePaint)
+        capFacePaint.shader = null
+
+        // 顶部玻璃高光：覆盖上半部分的白色渐隐
+        capGlossPaint.style = Paint.Style.FILL
+        val glossBottom = top + sink + (bottom - top) * 0.48f
+        capGlossPaint.shader = LinearGradient(
+            0f,
+            top + sink + dp(1f),
+            0f,
+            glossBottom,
+            Color.argb(if (pressed) 0x22 else 0x59, 0xFF, 0xFF, 0xFF),
+            Color.argb(0x00, 0xFF, 0xFF, 0xFF),
+            Shader.TileMode.CLAMP,
+        )
+        capRect.set(left + dp(1f), top + sink + dp(1f), right - dp(1f), bottom + sink - dp(1f))
+        canvas.drawRoundRect(capRect, radius, radius, capGlossPaint)
+        capGlossPaint.shader = null
+
+        // 描边
+        capStrokePaint.color = k.getBorderColor()
+        capStrokePaint.strokeWidth = dp(1f).toFloat()
+        val half = capStrokePaint.strokeWidth / 2
+        capRect.set(
+            left + half,
+            top + sink + half,
+            right - half,
+            bottom + sink - half,
+        )
+        canvas.drawRoundRect(capRect, radius, radius, capStrokePaint)
+    }
+
+    /** 3DS 键帽底部的侧壁占掉一截，文字/图标需上移半个 lip 才能落在键面上。 */
+    private fun faceCenterAdjustY(): Float =
+        if (theme.style.keyCapStyle.equals("3ds", ignoreCase = true)) dp(2.25f).toFloat() else 0f
+
+    /** 空格左侧那颗 send: SWITCH_CHARSET 的键。 */
+    private fun isLanguageSwitchKey(): Boolean =
+        runCatching { key.click?.code == KeyEvent.KEYCODE_SWITCH_CHARSET }.getOrDefault(false)
+
+    /** 「中/英」徽标：当前语言字号更大，另一语言缩小弱化为对照。返回是否已绘制。 */
+    private fun drawLanguageBadge(canvas: Canvas): Boolean {
+        val status = RimeDaemon.getFirstSessionOrNull()?.run { statusCached } ?: return false
+        if (status.schemaId.isEmpty() || status.schemaId == ".default") return false
+
+        val base = if (status.schemaId.startsWith("japanese")) "日" else "中"
+        val englishActive = status.isAsciiMode
+        val baseSize = sp(if (englishActive) 12f else 19f)
+        val englishSize = sp(if (englishActive) 19f else 12f)
+        val slashSize = sp(10f)
+        val gap = sp(3f)
+
+        textPaint.typeface = theme.fonts.key
+        textPaint.textAlign = Paint.Align.CENTER
+
+        fun widthOf(text: String, size: Float): Float {
+            textPaint.textSize = size
+            return textPaint.measureText(text)
+        }
+
+        val total = widthOf(base, baseSize) + widthOf("/", slashSize) + widthOf("英", englishSize) + gap * 2
+        var x = (width - paddingLeft - paddingRight) / 2f + paddingLeft - total / 2f
+        val centerY = (height - paddingTop - paddingBottom) / 2f + paddingTop - faceCenterAdjustY()
+
+        fun drawSegment(text: String, size: Float, color: Int) {
+            textPaint.textSize = size
+            textPaint.color = color
+            val w = textPaint.measureText(text)
+            val fm = textPaint.fontMetrics
+            canvas.drawText(text, x + w / 2f, centerY - (fm.ascent + fm.descent) / 2f, textPaint)
+            x += w
+        }
+
+        drawSegment(base, baseSize, if (englishActive) key.getSymbolColor() else key.getTextColor())
+        x += gap
+        drawSegment("/", slashSize, key.getSymbolColor())
+        x += gap
+        drawSegment("英", englishSize, if (englishActive) key.getTextColor() else key.getSymbolColor())
+        return true
     }
 
     private fun drawLabel(canvas: Canvas, label: String) {
@@ -322,7 +539,7 @@ class KeyView(
             }
 
             val centerX = (width - paddingLeft - paddingRight) / 2f + paddingLeft
-            val centerY = (height - paddingTop - paddingBottom) / 2f + paddingTop
+            val centerY = (height - paddingTop - paddingBottom) / 2f + paddingTop - faceCenterAdjustY()
             val fontMetrics = textPaint.fontMetrics
             val adjustmentY = -(fontMetrics.ascent + fontMetrics.descent) / 2f
 
@@ -342,34 +559,49 @@ class KeyView(
         val halfSize = size / 2
 
         val cmdName = iconName.toIconName()
-        val icon = if (cachedIconName == cmdName) {
+        val colored = ColorManager.isColorfulIcons
+        // 彩色方案换成轮廓字形：描边渐变、内部透白，与 iiSU 图标一致；黑白方案保持原字形
+        val glyphName =
+            if (colored) IisuIcons.glyphName(cmdName) else cmdName
+        val icon = if (cachedIconName == glyphName) {
             cachedIcon!!
         } else {
-            IconicsDrawable(context, cmdName).apply {
+            IconicsDrawable(context, glyphName).apply {
                 sizeDp = size
             }.also {
                 cachedIcon = it
-                cachedIconName = cmdName
+                cachedIconName = glyphName
             }
         }
 
-        icon.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
+        val family = if (colored) IisuPalette.familyForKeyword(cmdName) else null
 
         val centerX = (width - paddingLeft - paddingRight) / 2f + paddingLeft + sp(offsetX)
 
         val centerY = when (isTop) {
             true -> paddingTop + halfSize + sp(offsetY)
             false -> height - paddingBottom - size + sp(offsetY)
-            null -> (height - paddingTop - paddingBottom) / 2f + paddingTop + sp(offsetY)
+            null -> (height - paddingTop - paddingBottom) / 2f + paddingTop - faceCenterAdjustY() + sp(offsetY)
         }
 
-        icon.setBounds(
+        val iconBounds = android.graphics.Rect(
             (centerX - halfSize).toInt(),
             (centerY - halfSize).toInt(),
             (centerX + halfSize).toInt(),
             (centerY + halfSize).toInt(),
         )
-        icon.draw(canvas)
+        if (family != null) {
+            // iiSU 彩色版：描边走对角渐变，图标内部透出键帽白底
+            icon.colorFilter = null
+            GradientTintDrawable(icon, family.gradientFrom, family.gradientTo).apply {
+                bounds = iconBounds
+                draw(canvas)
+            }
+        } else {
+            icon.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
+            icon.bounds = iconBounds
+            icon.draw(canvas)
+        }
     }
 
     private fun drawSymbol(canvas: Canvas, text: String, isTop: Boolean = true) {

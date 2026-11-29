@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 FluffyKeyboard
+# SPDX-License-Identifier: CC0-1.0
+#
+# 内置按键音：源自 CC0 音效包（见 fluffy/LICENSE.txt），
+# 每颗按下都从 5 个清脆样本里循环取样，避免机械重复感。
+name: Fluffy 按键音
+folder: fluffy
+sound:
+  - keypress-1.wav
+  - keypress-2.wav
+  - keypress-3.wav
+  - keypress-4.wav
+  - keypress-5.wav
+melody:
+  - keypress-1.wav
+  - keypress-3.wav
+  - keypress-2.wav
+  - keypress-5.wav
+  - keypress-4.wav
+keyset: []
