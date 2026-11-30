@@ -92,6 +92,16 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     private var forceNormalMode = false
     private var modeSwitchedAt = 0L
     private var lastEditorInfo: EditorInfo? = null
+
+    /**
+     * 系统是否真的要弹键盘：onShowInputRequested / onWindowShown / onStartInputView
+     * 只在系统决定展示输入视图时触发；单纯的输入框聚焦（showSoftInputOnFocus=false、
+     * 隐藏输入框等）不会。用它避免副屏 Presentation 在无输入需求时自己弹出。
+     */
+    private var inputShowRequested = false
+
+    /** 输入会话代数：收起键盘时递增，让尚未执行完的延迟重试放弃过期的展示。 */
+    private var inputSession = 0
     private val inputDeviceManager = InputDeviceManager { useVirtualKeyboard, useCandidatesView ->
         postRimeJob {
             setCandidatePagingMode(useCandidatesView)
@@ -307,7 +317,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             }
 
             is RimeMessage.InlinePreeditMessage -> {
-                updateComposingText(it.data)
+                updateComposingText(resolveInlinePreedit(it.data))
             }
 
             is RimeMessage.KeyMessage ->
@@ -486,7 +496,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             val scope = themeScope ?: return
             replaceInputViews(scope)
             currentInputEditorInfo?.let { inputView?.startInput(it, false) }
-            if (runCatching { !isInputViewShown() }.getOrDefault(false)) {
+            if (inputShowRequested && runCatching { !isInputViewShown() }.getOrDefault(false)) {
                 // 系统可能已经认为键盘收起（应用自带副屏窗口时常见），补一次展示
                 requestShowSelf(0)
             }
@@ -520,12 +530,18 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             Timber.d("ensurePresentation: no editable input")
             return
         }
+        if (!inputShowRequested) {
+            // 系统没有要求展示（只是输入框获得焦点等），绝不自己弹出键盘
+            Timber.d("ensurePresentation: input not requested, stay hidden")
+            return
+        }
         if (!shouldUseSecondaryPresentation()) {
             // 输入框在下屏：系统会在下屏直接展示 IME 窗口，撤掉 Presentation
             Timber.d("ensurePresentation: editor on secondary display, use normal IME window")
             dismissPresentation()
             return
         }
+        val session = inputSession
         val scope = themeScope
         val display = SecondaryDisplay.find(this)
         if (scope == null || display == null) {
@@ -533,7 +549,9 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             if (presentationRetry < 25) {
                 presentationRetry++
                 Timber.d("ensurePresentation: retry $presentationRetry scope=$scope display=$display")
-                decorView?.postDelayed({ ensureSecondaryPresentation(restarting, startInput) }, 200)
+                decorView?.postDelayed({
+                    if (session == inputSession) ensureSecondaryPresentation(restarting, startInput)
+                }, 200)
             }
             return
         }
@@ -573,12 +591,27 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
 
     override fun requestHideSelf(flags: Int) {
         // Presentation 是独立窗口，IMMS 收普通键盘时不会连它一起收，这里主动收掉
+        clearInputSession()
         hideSecondaryPresentation()
         super.requestHideSelf(flags)
     }
 
+    private fun clearInputSession() {
+        inputShowRequested = false
+        inputSession++
+        uiHandler.removeCallbacks(modeVerifyTask)
+    }
+
     private fun hideSecondaryPresentation() {
-        presentation?.hide()
+        val p = presentation ?: return
+        // 收起键可能来自 Rime 工作线程（postRimeJob），碰 Presentation 视图必须回主线程
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            p.hide()
+        } else {
+            uiHandler.post {
+                if (presentation === p) p.hide()
+            }
+        }
     }
 
     private fun replaceCandidateView(scope: ThemeScope): CandidatesView {
@@ -866,7 +899,8 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
                     replaceInputViews(scope)
                 }
             }
-            scheduleModeVerification()
+            // 键盘没有真正展示时不需要做落屏校正
+            if (inputShowRequested) scheduleModeVerification()
         }
     }
 
@@ -877,6 +911,21 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         if (!inlineSuggestions || !inputDeviceManager.useVirtualKeyboard) return null
         val colors = themeScope?.colors ?: return null
         return InlineSuggestions.createRequest(this, colors)
+    }
+
+    override fun onShowInputRequested(
+        flags: Int,
+        configChange: Boolean,
+    ): Boolean {
+        val shouldShow = super.onShowInputRequested(flags, configChange)
+        if (shouldShow) inputShowRequested = true
+        Timber.d("onShowInputRequested: flags=$flags shouldShow=$shouldShow")
+        return shouldShow
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        inputShowRequested = true
     }
 
     @SuppressLint("NewApi")
@@ -890,6 +939,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         restarting: Boolean,
     ) {
         Timber.d("onStartInputView: restarting=$restarting")
+        inputShowRequested = true
         InputFeedbackManager.startInput()
         postRimeJob {
             updateRimeOption(this)
@@ -940,10 +990,12 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             clearComposition()
         }
         InputFeedbackManager.finishInput()
+        clearInputSession()
         hideSecondaryPresentation()
     }
 
     override fun onFinishInput() {
+        clearInputSession()
         hideSecondaryPresentation()
         super.onFinishInput()
     }
@@ -1284,6 +1336,18 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
                 ic.setSelection(it.selectionEnd, it.selectionEnd)
             }
         }
+    }
+
+    /**
+     * 提取式全屏编辑（横屏下系统会强制开启）时，屏幕上可见的输入框是输入法自己的
+     * 提取框，只有写进输入连接的组合串才会显示出来。行内预编辑偏好为关闭时，
+     * 用拼音串兜底，避免打字后框里迟迟没有反馈。
+     */
+    private fun resolveInlinePreedit(inline: String): String {
+        if (inline.isNotEmpty() || !isFullscreenMode) return inline
+        val info = lastEditorInfo ?: return inline
+        if (info.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_NULL) return inline
+        return rime.run { compositionCached.preedit } ?: ""
     }
 
     internal fun updateComposingText(text: String) {
