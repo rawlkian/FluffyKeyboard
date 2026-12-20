@@ -9,7 +9,9 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.KeyEvent
@@ -18,22 +20,23 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import com.mikepenz.iconics.IconicsDrawable
 import com.mikepenz.iconics.utils.sizeDp
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeScope
-import com.osfans.trime.util.GlassSurfaceDrawable
 import com.osfans.trime.util.GradientTintDrawable
 import com.osfans.trime.util.IisuIcons
 import com.osfans.trime.util.IisuPalette
+import com.osfans.trime.util.SoftKeyDrawable
 import splitties.dimensions.dp
 import splitties.views.dsl.core.Ui
 
 /**
- * 副屏 Presentation 模式下键盘上方空白区的光标控制台：
- * 方向键扩选 + 选择 / 全选 / 复制 / 粘贴。
- * 单屏模式没有这块空白，不显示。
+ * 副屏 Presentation 模式贴在下屏顶部的全宽编辑栏：
+ * 8 个按钮（方向键扩选 + 选择 / 全选 / 复制 / 粘贴）单排铺开，无外层卡片。
+ * 单屏模式没有副屏，不显示。
  */
 class CursorBarUi(
     override val ctx: Context,
@@ -79,26 +82,32 @@ class CursorBarUi(
             chip(label = "粘贴", family = IisuPalette.Family.TEAL) { onPaste() },
         )
 
+    private val allChips: List<Chip>
+        get() = arrowChips + actionChips
+
     override val root =
         LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             setPadding(
-                ctx.dp(PANEL_PADDING),
-                ctx.dp(PANEL_PADDING),
-                ctx.dp(PANEL_PADDING),
-                ctx.dp(PANEL_PADDING),
+                ctx.dp(BAR_PADDING_H),
+                ctx.dp(BAR_PADDING_V),
+                ctx.dp(BAR_PADDING_H),
+                ctx.dp(BAR_PADDING_V),
             )
-            background = panelBackground()
-            addView(buildRow(arrowChips))
-            addView(
-                buildRow(actionChips),
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply {
-                    topMargin = ctx.dp(ROW_GAP)
-                },
-            )
+            background = barBackground()
+            allChips.forEachIndexed { index, chip ->
+                addView(
+                    chip.view,
+                    LinearLayout.LayoutParams(
+                        0,
+                        ctx.dp(CHIP_HEIGHT),
+                        1f,
+                    ).apply {
+                        if (index > 0) marginStart = ctx.dp(CHIP_GAP)
+                    },
+                )
+            }
         }
 
     private fun setSelectActive(active: Boolean) {
@@ -107,37 +116,18 @@ class CursorBarUi(
 
     /** Restyles after a scheme switch without rebuilding the view tree. */
     fun refreshColors() {
-        root.background = panelBackground()
-        (arrowChips + actionChips).forEach { it.style() }
+        root.background = barBackground()
+        allChips.forEach { it.style() }
     }
 
-    private fun buildRow(chips: List<Chip>): LinearLayout =
-        LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            chips.forEach { chip ->
-                addView(
-                    chip.view,
-                    LinearLayout.LayoutParams(
-                        0,
-                        ctx.dp(CHIP_HEIGHT),
-                        1f,
-                    ).apply {
-                        marginStart = ctx.dp(CHIP_GAP)
-                        marginEnd = ctx.dp(CHIP_GAP)
-                    },
-                )
-            }
+    /** 全宽半透明条 + 底部一根发丝分隔线，让编辑栏从壁纸上轻轻浮起。 */
+    private fun barBackground(): Drawable {
+        val fill = ColorDrawable(ColorUtils.setAlphaComponent(scope.colors.candidateBackground, BAR_FILL_ALPHA))
+        val line = ColorDrawable(scope.colors.candidateBorderColor)
+        return LayerDrawable(arrayOf(line, fill)).apply {
+            setLayerInset(1, 0, 0, 0, maxOf(1, ctx.dp(HAIRLINE)))
         }
-
-    private fun panelBackground(): Drawable =
-        GlassSurfaceDrawable(
-            fillTop = PANEL_FILL_TOP,
-            fillBottom = PANEL_FILL_BOTTOM,
-            borderColor = scope.colors.candidateBorderColor,
-            radius = ctx.dp(PANEL_CORNER).toFloat(),
-            shadowRadius = ctx.dp(PANEL_SHADOW).toFloat(),
-            glossAlpha = 0x2E,
-        )
+    }
 
     private fun chip(
         icon: String? = null,
@@ -206,11 +196,12 @@ class CursorBarUi(
             view.background =
                 RippleDrawable(
                     ColorStateList.valueOf(RIPPLE_COLOR),
-                    scope.decorDrawable(
-                        if (active) "hilited_key_back_color" else "key_back_color",
-                        if (active) "hilited_key_border_color" else "key_border_color",
-                        ctx.dp(theme.style.keyBorder),
-                        ctx.dp(CHIP_CORNER),
+                    SoftKeyDrawable(
+                        fillColor = if (active) scope.colors.hilitedKeyBackColor else scope.colors.keyBackColor,
+                        borderColor = if (active) scope.colors.hilitedKeyBorderColor else scope.colors.keyBorderColor,
+                        cornerRadius = ctx.dp(CHIP_CORNER),
+                        shadowRadius = ctx.dp(CHIP_SHADOW),
+                        borderWidth = ctx.dp(theme.style.keyBorder.coerceAtLeast(1).toFloat()).toFloat(),
                     ),
                     null,
                 )
@@ -238,15 +229,14 @@ class CursorBarUi(
     }
 
     private companion object {
-        const val PANEL_PADDING = 7
-        const val PANEL_CORNER = 18
-        const val PANEL_SHADOW = 7
-        const val PANEL_FILL_TOP = 0xC4FFFFFF.toInt()
-        const val PANEL_FILL_BOTTOM = 0xA6EFF5FA.toInt()
-        const val ROW_GAP = 6
+        const val BAR_PADDING_H = 8
+        const val BAR_PADDING_V = 6
+        const val HAIRLINE = 1
         const val CHIP_HEIGHT = 38
-        const val CHIP_GAP = 3
+        const val CHIP_GAP = 4
         const val CHIP_CORNER = 10f
+        const val CHIP_SHADOW = 1.5f
+        const val BAR_FILL_ALPHA = 0xE6
         const val CHIP_ICON_SIZE = 20
         const val ICON_BOX = 32
         const val RIPPLE_COLOR = 0x334A8FD9

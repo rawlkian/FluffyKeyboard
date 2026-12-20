@@ -110,6 +110,10 @@ class KeyView(
                     setPressedState(false)
                 } else if (isRepeatable) {
                     key.getAction(KeyBehavior.CLICK)?.let { processKeyAction(it, KeyBehavior.CLICK) }
+                } else if (hasLongPress) {
+                    key.getAction(KeyBehavior.LONG_CLICK)?.let { processKeyAction(it, KeyBehavior.LONG_CLICK) }
+                    setPressedState(false)
+                    dismissPopupPreview()
                 }
             } else {
                 when (behavior) {
@@ -169,11 +173,8 @@ class KeyView(
                 dismissPopupPreview()
                 showPopupKeyboard()
             } else if (hasLongPress) {
-                key.getAction(KeyBehavior.LONG_CLICK)?.let {
-                    processKeyAction(it, KeyBehavior.LONG_CLICK)
-                    setPressedState(false)
-                    dismissPopupPreview()
-                }
+                // 长按只弹出符号气泡，松开手指时再上屏
+                showLongPressPreview()
             }
         }
 
@@ -244,11 +245,19 @@ class KeyView(
 
     private fun showPopupPreview(behavior: KeyBehavior = KeyBehavior.CLICK) {
         if (!keyboardView.popupOnKeyPress) return
-        key.getPreviewText(behavior).takeIf { it.isNotEmpty() }?.let { previewText ->
-            val context = if (previewText.isIconFont) {
-                previewText
+        showPreview(key.getPreviewText(behavior))
+    }
+
+    private fun showLongPressPreview() {
+        showPreview(key.getPreviewText(KeyBehavior.LONG_CLICK))
+    }
+
+    private fun showPreview(previewText: String) {
+        previewText.takeIf { it.isNotEmpty() }?.let {
+            val context = if (it.isIconFont) {
+                it
             } else {
-                String(Character.toChars(previewText.codePointAt(0)))
+                String(Character.toChars(it.codePointAt(0)))
             }
             popup.listener.onPopupAction(PopupAction.PreviewAction(id, context, bounds))
         }
@@ -348,55 +357,60 @@ class KeyView(
         return Color.argb(Color.alpha(color), r, g, b)
     }
 
-    /** 3DS 键帽：顶部受光的圆角面 + 底部侧壁 + 细描边，按下时面下沉重绘。 */
-    private fun draw3dsKey(canvas: Canvas, k: Key, fill: Int) {        val left = paddingLeft.toFloat()
+    /** 简约键帽：微渐变键面 + 1dp 细边框 + 四周淡淡的柔和阴影，按下时阴影收起、键面轻微下沉。 */
+    private fun draw3dsKey(canvas: Canvas, k: Key, fill: Int) {
+        val left = paddingLeft.toFloat()
         val top = paddingTop.toFloat()
         val right = (width - paddingRight).toFloat()
         val bottom = (height - paddingBottom).toFloat()
         val radius = dp(k.roundCorner.coerceAtLeast(0f)).toFloat()
         val pressed = k.isPressed
-        val lip = dp(if (pressed) 1f else 4.5f).toFloat()
 
-        // 侧壁：整块略深的底，键帽的“厚度”
-        capWallPaint.color = mixColor(fill, Color.BLACK, 0.30f)
-        capRect.set(left, top, right, bottom)
-        canvas.drawRoundRect(capRect, radius, radius, capWallPaint)
+        // 阴影收在按键内边距（键间距）里，避免被相邻键或视图边界裁掉
+        val drop = dp(0.7f)
+        val shadowSpread = (minOf(paddingLeft, paddingTop, paddingRight, paddingBottom).toFloat() - drop).coerceAtLeast(0f)
+        if (!pressed && shadowSpread > 0f) {
+            val layers = floatArrayOf(0.34f, 0.67f, 1f)
+            val alphas = intArrayOf(0x1C, 0x13, 0x0A)
+            for (i in layers.indices) {
+                val grow = shadowSpread * layers[i]
+                capWallPaint.color = Color.argb(alphas[i], 0x3A, 0x5B, 0x78)
+                capRect.set(
+                    left - grow,
+                    top - grow + drop * layers[i],
+                    right + grow,
+                    bottom + grow + drop * layers[i],
+                )
+                canvas.drawRoundRect(capRect, radius + grow, radius + grow, capWallPaint)
+            }
+        }
 
-        // 键面：上浅下深的轻微渐变，按下时下沉、露出的侧壁变薄
-        val faceBottom = bottom - lip
+        // 键面：上浅下略深的细微渐变
+        val sink = if (pressed) dp(0.8f) else 0f
         capFacePaint.shader = LinearGradient(
             0f,
-            top,
+            top + sink,
             0f,
-            faceBottom,
-            mixColor(fill, Color.WHITE, 0.28f),
-            mixColor(fill, Color.BLACK, 0.06f),
+            bottom + sink,
+            mixColor(fill, Color.WHITE, if (pressed) 0.10f else 0.24f),
+            mixColor(fill, Color.BLACK, if (pressed) 0.10f else 0.03f),
             Shader.TileMode.CLAMP,
         )
-        capRect.set(left, top, right, faceBottom)
+        capRect.set(left, top + sink, right, bottom + sink)
         canvas.drawRoundRect(capRect, radius, radius, capFacePaint)
         capFacePaint.shader = null
 
-        // 描边
+        // 细边框
         capStrokePaint.color = k.getBorderColor()
         capStrokePaint.strokeWidth = dp(1f).toFloat()
+        val half = capStrokePaint.strokeWidth / 2
         capRect.set(
-            left + capStrokePaint.strokeWidth / 2,
-            top + capStrokePaint.strokeWidth / 2,
-            right - capStrokePaint.strokeWidth / 2,
-            bottom - capStrokePaint.strokeWidth / 2,
+            left + half,
+            top + sink + half,
+            right - half,
+            bottom + sink - half,
         )
         canvas.drawRoundRect(capRect, radius, radius, capStrokePaint)
-
-        // 顶部高光短线，给白色键帽一点塑料感
-        if (!pressed) {
-            capGlossPaint.style = Paint.Style.STROKE
-            capGlossPaint.color = Color.argb(0x66, 0xFF, 0xFF, 0xFF)
-            capGlossPaint.strokeWidth = dp(1f).toFloat()
-            val inset = radius * 0.75f
-            val y = top + dp(1.5f)
-            canvas.drawLine(left + inset, y, right - inset, y, capGlossPaint)
-        }
     }
 
     /**
@@ -475,10 +489,6 @@ class KeyView(
         canvas.drawRoundRect(capRect, radius, radius, capStrokePaint)
     }
 
-    /** 3DS 键帽底部的侧壁占掉一截，文字/图标需上移半个 lip 才能落在键面上。 */
-    private fun faceCenterAdjustY(): Float =
-        if (theme.style.keyCapStyle.equals("3ds", ignoreCase = true)) dp(2.25f).toFloat() else 0f
-
     /** 空格左侧那颗 send: SWITCH_CHARSET 的键。 */
     private fun isLanguageSwitchKey(): Boolean =
         runCatching { key.click?.code == KeyEvent.KEYCODE_SWITCH_CHARSET }.getOrDefault(false)
@@ -505,7 +515,7 @@ class KeyView(
 
         val total = widthOf(base, baseSize) + widthOf("/", slashSize) + widthOf("英", englishSize) + gap * 2
         var x = (width - paddingLeft - paddingRight) / 2f + paddingLeft - total / 2f
-        val centerY = (height - paddingTop - paddingBottom) / 2f + paddingTop - faceCenterAdjustY()
+        val centerY = (height - paddingTop - paddingBottom) / 2f + paddingTop
 
         fun drawSegment(text: String, size: Float, color: Int) {
             textPaint.textSize = size
@@ -539,7 +549,7 @@ class KeyView(
             }
 
             val centerX = (width - paddingLeft - paddingRight) / 2f + paddingLeft
-            val centerY = (height - paddingTop - paddingBottom) / 2f + paddingTop - faceCenterAdjustY()
+            val centerY = (height - paddingTop - paddingBottom) / 2f + paddingTop
             val fontMetrics = textPaint.fontMetrics
             val adjustmentY = -(fontMetrics.ascent + fontMetrics.descent) / 2f
 
@@ -581,7 +591,7 @@ class KeyView(
         val centerY = when (isTop) {
             true -> paddingTop + halfSize + sp(offsetY)
             false -> height - paddingBottom - size + sp(offsetY)
-            null -> (height - paddingTop - paddingBottom) / 2f + paddingTop - faceCenterAdjustY() + sp(offsetY)
+            null -> (height - paddingTop - paddingBottom) / 2f + paddingTop + sp(offsetY)
         }
 
         val iconBounds = android.graphics.Rect(

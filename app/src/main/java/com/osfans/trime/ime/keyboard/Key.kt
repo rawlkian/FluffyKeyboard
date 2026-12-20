@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable
 import android.view.KeyEvent
 import androidx.annotation.ColorInt
 import com.osfans.trime.daemon.RimeDaemon
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.model.KeyActionToken
@@ -40,6 +41,14 @@ class Key(
         bind(KeyBehavior.DOUBLE_CLICK, keyDef.doubleClick)
         bind(KeyBehavior.LAZY_DOUBLE_CLICK, keyDef.lazyDoubleClick)
         bind(KeyBehavior.LONG_CLICK, keyDef.longClick)
+        if (!containsKey(KeyBehavior.LONG_CLICK) &&
+            AppPrefs.defaultInstance().keyboard.longPressSymbols.getValue()
+        ) {
+            val clickChar = (keyDef.click.orAbsent as? KeyActionToken.Plain)?.token?.singleOrNull()
+            clickChar?.let { LETTER_LONG_PRESS_SYMBOLS[it] }?.let {
+                put(KeyBehavior.LONG_CLICK, theme.resolveAction(KeyActionToken.Plain(it)))
+            }
+        }
         bind(KeyBehavior.SWIPE_UP, keyDef.swipeUp)
         bind(KeyBehavior.SWIPE_DOWN, keyDef.swipeDown)
         bind(KeyBehavior.SWIPE_LEFT, keyDef.swipeLeft)
@@ -350,6 +359,36 @@ class Key(
 }
 
 private const val ICON_PREFIX = "ic@"
+
+private val LETTER_LONG_PRESS_SYMBOLS =
+    mapOf(
+        'q' to "!",
+        'w' to "@",
+        'e' to "#",
+        'r' to "$",
+        't' to "%",
+        'y' to "^",
+        'u' to "&",
+        'i' to "*",
+        'o' to "(",
+        'p' to ")",
+        'a' to "~",
+        's' to "-",
+        'd' to "_",
+        'f' to "=",
+        'g' to "+",
+        'h' to "[",
+        'j' to "]",
+        'k' to "{",
+        'l' to "}",
+        'z' to ",",
+        'x' to ".",
+        'c' to "?",
+        'v' to "'",
+        'b' to "\"",
+        'n' to ":",
+        'm' to ";",
+    )
 
 val String.isIconFont: Boolean
     get() = startsWith(ICON_PREFIX)

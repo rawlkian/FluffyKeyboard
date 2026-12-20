@@ -13,12 +13,9 @@ import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.ime.core.InlinePreeditMode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -75,11 +72,8 @@ class Rime :
     private val lock = Mutex()
 
     private val inlinePreeditMode by AppPrefs.defaultInstance().general.inlinePreeditMode
-    private val showAsciiSwitchTips by AppPrefs.defaultInstance().general.asciiSwitchTips
 
-    private var asciiSwitchTipsJob: Job? = null
     private var isNullInputType = true
-    private var lastAsciiTipsText = ""
     private var pagingMode = false
 
     init {
@@ -299,7 +293,6 @@ class Rime :
     }
 
     private fun processKeyInner(value: Int, modifiers: Int, isVirtual: Boolean): Boolean {
-        lastAsciiTipsText = asciiTipsText(getRimeStatus())
         val handled = processRimeKey(value, modifiers)
         emitResponse()
         if (!handled) {
@@ -311,22 +304,10 @@ class Rime :
         return handled
     }
 
-    private fun asciiTipsText(status: StatusProto): String = when {
-        status.isAsciiMode -> "En"
-
-        status.schemaName.isNotEmpty() && !status.schemaName.startsWith('.') ->
-            status.schemaName.take(2)
-
-        else -> ""
-    }
-
     private fun emitResponse(commit: CommitProto? = null) {
         val response = getRimeResponse(pagingMode)
         handleRimeMessage(4, arrayOf(commit ?: response.commit))
         handlePreedit(response.composition)
-        if (response.composition.length <= 0 && lastAsciiTipsText != asciiTipsText(response.status)) {
-            showAsciiSwitchTips(response.status)
-        }
         when (val candidates = response.candidates) {
             is Candidates.Paged -> handleRimeMessage(7, arrayOf(candidates))
             is Candidates.Bulk -> handleRimeMessage(9, arrayOf(candidates))
@@ -342,7 +323,7 @@ class Rime :
         }
         val inlinePreedit = when (mode) {
             InlinePreeditMode.DISABLE -> ""
-            InlinePreeditMode.COMPOSING_TEXT -> composition.preedit ?: ""
+            InlinePreeditMode.COMPOSING_TEXT -> composition.preedit.orEmpty().replace("\u2038", "")
             InlinePreeditMode.COMMIT_TEXT_PREVIEW -> composition.commitTextPreview ?: ""
         }
         val composition = if (mode == InlinePreeditMode.COMPOSING_TEXT) {
@@ -366,9 +347,6 @@ class Rime :
                 val status = getRimeStatus()
                 statusCached = status
                 updateSchemaCached(status)
-                if (it.data.option == "ascii_mode") {
-                    showAsciiSwitchTips(status)
-                }
             }
 
             is RimeMessage.DeployMessage -> {
@@ -412,24 +390,6 @@ class Rime :
                     SchemaItem(schemaId, schemaName),
                 ),
             )
-        }
-    }
-
-    private fun showAsciiSwitchTips(status: StatusProto) {
-        if (!showAsciiSwitchTips) return
-        val tipsText = asciiTipsText(status)
-        if (tipsText.isEmpty()) return
-
-        lastAsciiTipsText = tipsText
-
-        val tips = CompositionProto(tipsText)
-        messageFlow_.tryEmit(RimeMessage.CompositionMessage(tips))
-        compositionCached = tips
-        asciiSwitchTipsJob?.cancel()
-        asciiSwitchTipsJob = lifecycleScope.launch {
-            delay(1000L)
-            val ctx = getRimeContext()
-            handleRimeMessage(6, arrayOf(ctx.composition))
         }
     }
 

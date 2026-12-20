@@ -43,7 +43,6 @@ import org.kodein.di.DI
 import org.kodein.di.DIAware
 import org.kodein.di.instance
 import splitties.systemservices.clipboardManager
-import splitties.systemservices.inputMethodManager
 import timber.log.Timber
 
 class CommonKeyboardActionListener(override val di: DI) : DIAware {
@@ -90,7 +89,12 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
 
     private fun showEnabledSchemaPicker() {
         showDialog { api ->
-            EnabledSchemaPickerDialog.build(api, service.lifecycleScope, context)
+            EnabledSchemaPickerDialog.build(
+                api,
+                service.lifecycleScope,
+                context,
+                onOtherIme = { service.showImePicker() },
+            )
         }
     }
 
@@ -167,7 +171,7 @@ class CommonKeyboardActionListener(override val di: DI) : DIAware {
                 when {
                     action.select == ".next" -> service.switchToNextIme()
                     action.select.isNotEmpty() -> service.switchToPrevIme()
-                    else -> inputMethodManager.showInputMethodPicker()
+                    else -> service.showImePicker()
                 }
             }
 

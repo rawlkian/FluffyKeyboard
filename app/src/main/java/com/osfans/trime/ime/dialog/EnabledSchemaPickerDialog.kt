@@ -18,6 +18,7 @@ object EnabledSchemaPickerDialog {
         rime: RimeApi,
         scope: LifecycleCoroutineScope,
         context: Context,
+        onOtherIme: () -> Unit = { inputMethodManager.showInputMethodPicker() },
     ): Dialog {
         val selecteds = rime.selectedSchemata()
         val selectedSchemaId = rime.selectedSchemaId()
@@ -32,7 +33,7 @@ object EnabledSchemaPickerDialog {
             primaryText = context.getString(R.string.enable_schemata),
             onPrimary = { AppUtils.launchMainToSchemaList(context) },
             secondaryText = context.getString(R.string.other_ime),
-            onSecondary = { inputMethodManager.showInputMethodPicker() },
+            onSecondary = onOtherIme,
             onPick = { dialog, which ->
                 scope.launch {
                     rime.selectSchema(selecteds[which].id)

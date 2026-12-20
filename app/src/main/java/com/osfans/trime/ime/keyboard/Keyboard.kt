@@ -9,6 +9,7 @@ import android.content.Context
 import android.view.KeyEvent
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.model.KeyActionToken
 import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.data.theme.model.orAbsent
 import com.osfans.trime.ime.keyboard.KeyboardPrefs.isLandscapeMode
@@ -121,7 +122,7 @@ class Keyboard(
 
         if (selfConfig != null) {
 
-            val keys = selfConfig.keys
+            val keys = resolveKeys(selfConfig)
             val keyboardKeyWidth = selfConfig.width
 
             val maxColumns = if (selfConfig.columns == -1) Int.MAX_VALUE else selfConfig.columns
@@ -320,6 +321,17 @@ class Keyboard(
         }
     }
 
+    /** 全键盘（含全部 26 个字母键且尚无数字键）可根据设置在最上方加一行数字键。 */
+    private fun resolveKeys(config: TextKeyboard): List<TextKeyboard.TextKey> {
+        if (!AppPrefs.defaultInstance().keyboard.numberRow.getValue()) return config.keys
+        val clicks =
+            config.keys
+                .mapNotNullTo(mutableSetOf()) { (it.click.orAbsent as? KeyActionToken.Plain)?.token }
+        if (!ALPHABET.all { it in clicks } || DIGITS.all { it in clicks }) return config.keys
+        val numberRow = NUMBER_ROW_DIGITS.map { TextKeyboard.TextKey(click = KeyActionToken.Plain(it)) }
+        return numberRow + config.keys
+    }
+
     fun setModifierKey(
         c: Int,
         key: Key?,
@@ -499,5 +511,9 @@ class Keyboard(
 
         /** Number of key widths from current touch point to search for nearest keys.  */
         const val SEARCH_DISTANCE = 1.4f
+
+        private val ALPHABET = ('a'..'z').map { it.toString() }
+        private val DIGITS = ('0'..'9').map { it.toString() }
+        private val NUMBER_ROW_DIGITS = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
     }
 }

@@ -202,6 +202,10 @@
     <string name="hide_input_bar">Hide input bar</string>
     <string name="hide_key_symbol">Hide key symbol</string>
     <string name="hide_key_hint">Hide key hint</string>
+    <string name="long_press_symbols">Long-press letters for symbols</string>
+    <string name="long_press_symbols_summary">Long-press a letter key to input the symbol shown on the key</string>
+    <string name="number_row">Show number row</string>
+    <string name="number_row_summary">Add a number row above the letters on full keyboards</string>
     <string name="navbar_bkg_none">No background</string>
     <string name="navbar_bkg_color_only">Follow keyboard color</string>
     <string name="navbar_bkg_full">Keyboard background image</string>
@@ -215,7 +219,6 @@
     <string name="horizontal">Horizontal</string>
     <string name="vertical">Vertical</string>
     <string name="vertical_reverse">Vertical reverse</string>
-    <string name="ascii_switch_tips">Show tips when switching ASCII mode</string>
     <string name="key_double_tap_timeout">Key double tap timeout</string>
     <string name="key_slide_step_size">Step size for key sliding</string>
     <string name="horizontal_candidate_style">Horizontal candidate style</string>
@@ -251,4 +254,6 @@
     <string name="word_segment">Word segment</string>
     <string name="star_success">Star success</string>
     <string name="ignore_system_gesture_insets">Ignore system gesture insets</string>
+    <string name="select_input_method">Select input method</string>
+    <string name="no_input_method_to_select">No input method available</string>
 </resources>

@@ -8,6 +8,7 @@ package com.osfans.trime.ime.core
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -53,6 +54,7 @@ import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.ThemeScope
 import com.osfans.trime.ime.composition.CandidatesView
+import com.osfans.trime.ime.dialog.ImePickerDialog
 import com.osfans.trime.ime.keyboard.InputFeedbackManager
 import com.osfans.trime.receiver.RimeIntentReceiver
 import com.osfans.trime.util.any
@@ -125,6 +127,8 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         prefs.keyboard.expandKeypressArea,
         prefs.keyboard.hideKeySymbol,
         prefs.keyboard.hideKeyHint,
+        prefs.keyboard.longPressSymbols,
+        prefs.keyboard.numberRow,
         prefs.keyboard.hideInputBar,
         prefs.advanced.ignoreSystemGestureInsets,
     )
@@ -866,11 +870,14 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         isFullscreen: Boolean,
         isCandidatesOnly: Boolean,
     ) {
-        if (presentation != null) {
-            win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            return
-        }
-        win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        // 部分 ROM 在横屏下强制全屏提取模式，这里始终压掉提取区并只留键盘高度，
+        // 让焦点屏（无论上屏还是下屏）都能通过 insets 让位而不是被整屏覆盖
+        win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        setExtractViewShown(false)
+    }
+
+    override fun onUpdateExtractingVisibility(ei: EditorInfo?) {
+        setExtractViewShown(false)
     }
 
     override fun onStartInput(
@@ -947,6 +954,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         val (useVirtualKeyboard, useCandidatesView) =
             inputDeviceManager.evaluateOnStartInputView(attribute, this)
         val usePresentation = shouldUseSecondaryPresentation()
+        setExtractViewShown(false)
         if (!usePresentation) {
             dismissPresentation()
         }
@@ -959,6 +967,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             inputView?.startInput(attribute, restarting)
         }
         if (usePresentation) {
+            setExtractViewShown(false)
             ensureSecondaryPresentation(restarting, startInput = presentation == null)
         }
         // 窗口挂到屏幕上之后再校正一次模式（多屏定位兜底）
@@ -1186,7 +1195,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             }
         } catch (e: Exception) {
             Timber.e(e, "Unable to switch to the previous IME.")
-            inputMethodManager.showInputMethodPicker()
+            showImePicker()
         }
     }
 
@@ -1200,7 +1209,38 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             }
         } catch (e: Exception) {
             Timber.e(e, "Unable to switch to the next IME.")
-            inputMethodManager.showInputMethodPicker()
+            showImePicker()
+        }
+    }
+
+    /**
+     * 副屏 Presentation 模式下不用系统输入法选择弹框（它会弹到焦点屏），
+     * 改为在下屏弹自绘列表；普通模式仍走系统弹框。
+     */
+    fun showImePicker() {
+        if (presentation?.isShowing == true) {
+            showDialog(ImePickerDialog.build(this) { id -> switchToInputMethod(id) })
+            return
+        }
+        inputMethodManager.showInputMethodPicker()
+    }
+
+    private fun switchToInputMethod(id: String) {
+        val target = inputMethodManager.enabledInputMethodList.firstOrNull { it.id == id } ?: return
+        val own = ComponentName(this, TrimeInputMethodService::class.java)
+        if (target.component == own) return
+        Timber.i("switch IME to $id")
+        clearInputSession()
+        hideSecondaryPresentation()
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                switchInputMethod(id)
+            } else {
+                @Suppress("DEPRECATION")
+                inputMethodManager.setInputMethod(window.window!!.attributes.token, id)
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Unable to switch IME to $id")
         }
     }
 
@@ -1344,25 +1384,30 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
      * 用拼音串兜底，避免打字后框里迟迟没有反馈。
      */
     private fun resolveInlinePreedit(inline: String): String {
-        if (inline.isNotEmpty() || !isFullscreenMode) return inline
-        val info = lastEditorInfo ?: return inline
-        if (info.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_NULL) return inline
-        return rime.run { compositionCached.preedit } ?: ""
+        if (inline.isNotEmpty()) return stripPreeditCaret(inline)
+        // 本 ROM 横屏会强制全屏，但副屏模式已隐藏提取框，不应把组合串写进焦点屏输入框
+        if (!isFullscreenMode || !isExtractViewShown) return ""
+        val info = lastEditorInfo ?: return ""
+        if (info.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_NULL) return ""
+        return stripPreeditCaret(rime.run { compositionCached.preedit } ?: "")
     }
+
+    private fun stripPreeditCaret(text: String): String = text.replace("\u2038", "")
 
     internal fun updateComposingText(text: String) {
         val ic = currentInputConnection ?: return
+        val cleanText = stripPreeditCaret(text)
         ic.beginBatchEdit()
-        if (composingText.isNotEmpty() || text.isNotEmpty()) {
+        if (composingText.isNotEmpty() || cleanText.isNotEmpty()) {
             if (!ic.getSelectedText(0).isNullOrEmpty()) {
                 ic.deleteSurroundingText(1, 0)
             }
-            ic.setComposingText(text, 1)
-            if (text.isEmpty()) {
+            ic.setComposingText(cleanText, 1)
+            if (cleanText.isEmpty()) {
                 ic.finishComposingText()
             }
         }
-        composingText = text
+        composingText = cleanText
         ic.endBatchEdit()
     }
 
@@ -1370,7 +1415,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         val rimeComposition = rime.run { compositionCached }
         val selected = currentInputConnection?.getSelectedText(0)?.toString()
         val commitPreview = rimeComposition.commitTextPreview
-        val preedit = rimeComposition.preedit ?: ""
+        val preedit = rimeComposition.preedit.orEmpty().replace("\u2038", "")
         val beforeCursor = getTextAroundCursor(1024, before = true) ?: ""
         val afterCursor = getTextAroundCursor(before = false) ?: ""
         val lastCommitted = lastCommittedText

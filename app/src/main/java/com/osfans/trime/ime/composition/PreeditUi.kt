@@ -54,9 +54,16 @@ open class PreeditUi(
         }
 
     private fun CompositionProto.toSpannedString() = buildSpannedString {
-        if (!preedit.isNullOrEmpty()) {
-            append(preedit)
-            setSpan(ForegroundColorSpan(highlightTextColor), selStart, selEnd, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
+        val raw = preedit ?: return@buildSpannedString
+        // Rime 用 U+2038 标记软光标位置，气泡只显示编码本身
+        val plain = raw.replace(CARET, "")
+        if (plain.isEmpty()) return@buildSpannedString
+        append(plain)
+        fun strip(index: Int): Int = raw.take(index.coerceIn(0, raw.length)).replace(CARET, "").length
+        val start = strip(selStart)
+        val end = strip(selEnd).coerceAtLeast(start)
+        if (end > start) {
+            setSpan(ForegroundColorSpan(highlightTextColor), start, end, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
         }
     }
 
@@ -78,22 +85,11 @@ open class PreeditUi(
 
     fun update(composition: CompositionProto) {
         val string = composition.toSpannedString()
-        val cursorPos = composition.cursorPos
-        val hasPreedit = composition.length > 0
-        visible = hasPreedit
-        if (!visible) {
-            updateTextView("", false)
-            return
-        }
-        val stringWithCursor =
-            if (cursorPos == 0 || cursorPos == string.length) {
-                string
-            } else {
-                buildSpannedString {
-                    if (cursorPos > 0) append(string, 0, cursorPos)
-                    append(string, cursorPos, string.length)
-                }
-            }
-        updateTextView(stringWithCursor, true)
+        visible = string.isNotEmpty()
+        updateTextView(string, visible)
+    }
+
+    private companion object {
+        const val CARET = "\u2038"
     }
 }

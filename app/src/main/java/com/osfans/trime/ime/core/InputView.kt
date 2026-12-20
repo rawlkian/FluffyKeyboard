@@ -144,7 +144,7 @@ class InputView(
     private val keyboardBottomPadding = theme.style.keyboardPaddingBottom
     private val keyboardBottomPaddingLandscape = theme.style.keyboardPaddingLandBottom
 
-    /** 副屏模式上半部空白区的光标控制台，单屏模式隐藏。 */
+    /** 副屏模式贴在下屏顶部的全宽编辑栏，单屏模式隐藏。 */
     private val cursorBar =
         CursorBarUi(
             ctx = context,
@@ -287,20 +287,12 @@ class InputView(
         keyboardView =
             constraintLayout {
                 isMotionEventSplittingEnabled = true
-                add(
-                    cursorBar.root,
-                    lParams(dp(CURSOR_BAR_WIDTH), wrapContent) {
-                        topOfParent()
-                        centerHorizontally()
-                    },
-                )
-                // 拼音提示（气泡）放在控制台下方、候选栏上方；取消组词气泡消失，输入栏自动上移
+                // 拼音提示（气泡）在候选栏上方；取消组词气泡消失，输入栏自动上移
                 add(
                     preedit.ui.root,
                     lParams(wrapContent, wrapContent) {
-                        below(cursorBar.root)
+                        topOfParent()
                         centerHorizontally()
-                        topMargin = dp(CURSOR_BAR_GAP)
                         bottomMargin = dp(CURSOR_BAR_GAP)
                     },
                 )
@@ -388,6 +380,14 @@ class InputView(
         )
 
         updateCursorBarVisibility()
+
+        // 编辑栏独立贴在下屏顶部、全宽，不随键盘区域滚动
+        add(
+            cursorBar.root,
+            lParams(matchParent, wrapContent) {
+                topOfParent()
+            },
+        )
 
         add(
             popup.root,
@@ -515,7 +515,6 @@ class InputView(
 
     companion object {
         private const val BAR_SIDE_MARGIN = 14
-        private const val CURSOR_BAR_WIDTH = 320
         private const val CURSOR_BAR_GAP = 8
     }
 }

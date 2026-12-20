@@ -95,13 +95,11 @@ class AppPrefs(
     ) : PreferenceDelegateOwner(shared, R.string.general) {
         companion object {
             const val INLINE_PREEDIT_MODE = "inline_preedit_mode"
-            const val ASCII_SWITCH_TIPS = "ascii_switch_tips"
             const val INLINE_SUGGESTIONS = "inline_suggestions"
             const val PREFERRED_VOICE_INPUT = "preferred_voice_input"
         }
 
         val inlinePreeditMode = enum(R.string.inline_preedit_mode, INLINE_PREEDIT_MODE, InlinePreeditMode.DISABLE)
-        val asciiSwitchTips = switch(R.string.ascii_switch_tips, ASCII_SWITCH_TIPS, true)
         val inlineSuggestions = switch(R.string.inline_suggestions, INLINE_SUGGESTIONS, true)
 
         val preferredVoiceInput = string(PREFERRED_VOICE_INPUT, "")
@@ -121,6 +119,8 @@ class AppPrefs(
             const val HIDE_INPUT_BAR = "hide_input_bar"
             const val HIDE_KEY_SYMBOL = "hide_key_symbol"
             const val HIDE_KEY_HINT = "hide_key_hint"
+            const val LONG_PRESS_SYMBOLS = "keyboard_long_press_symbols"
+            const val NUMBER_ROW = "keyboard_number_row"
 
             const val SOUND_ON_KEYPRESS = "sound_on_keypress"
             const val KEY_SOUND_VOLUME = "sound_volume"
@@ -171,6 +171,18 @@ class AppPrefs(
         val hideInputBar = switch(R.string.hide_input_bar, HIDE_INPUT_BAR, false)
         val hideKeySymbol = switch(R.string.hide_key_symbol, HIDE_KEY_SYMBOL, false)
         val hideKeyHint = switch(R.string.hide_key_hint, HIDE_KEY_HINT, false)
+        val longPressSymbols = switch(
+            R.string.long_press_symbols,
+            LONG_PRESS_SYMBOLS,
+            true,
+            R.string.long_press_symbols_summary,
+        )
+        val numberRow = switch(
+            R.string.number_row,
+            NUMBER_ROW,
+            false,
+            R.string.number_row_summary,
+        )
 
         val soundOnKeyPress = switch(R.string.sound_on_keypress, SOUND_ON_KEYPRESS, true)
         val soundVolume = int(

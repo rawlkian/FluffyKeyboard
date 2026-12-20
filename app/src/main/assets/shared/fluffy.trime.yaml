@@ -41,12 +41,17 @@ style:
   latin_font: latin.ttf
   round_corner: 10
   shadow_radius: 0.0
+  popup_width: 56
+  popup_height: 58
+  popup_key_height: 46
+  popup_bottom_margin: 46
+  popup_text_size: 26
   symbol_font: ResourceHanRoundedCN-Bold.ttf
   symbol_text_size: 10
   key_symbol_offset_y: -4
   text_font: latin.ttf
-  keyboard_height: 236
-  keyboard_height_land: 236
+  keyboard_height: 260
+  keyboard_height_land: 260
   enter_labels:
     go: 前往
     done: 完成
@@ -206,6 +211,8 @@ preset_keyboards:
     width: 10
     height: 42
     lock: true
+    # 长按符号放在键帽右上角，避免与居中的大号字符重叠
+    key_symbol_offset_x: 16
     keys:
       # 第 1 行：qwertyuiop
       - {click: 'q', width: 10}
@@ -246,7 +253,7 @@ preset_keyboards:
       - {click: Symbols, width: 16, height: 34, key_text_size: 16}
       - {click: Emoji, width: 16, height: 34, key_text_size: 16}
       - {click: Clipboard, width: 16, height: 34, key_text_size: 16}
-      - {click: Keyboard_number, width: 16, height: 34, key_text_size: 16}
+      - {click: Keyboard_number, width: 16, height: 34, key_text_size: 22}
       - {click: Mode_switch, width: 16, height: 34, key_text_size: 16}
       - {click: Hide, width: 20, height: 34, key_text_size: 16}
   number:
@@ -295,6 +302,6 @@ preset_keyboards:
       - {click: Symbols, width: 16, height: 34, key_text_size: 16}
       - {click: Emoji, width: 16, height: 34, key_text_size: 16}
       - {click: Clipboard, width: 16, height: 34, key_text_size: 16}
-      - {click: Keyboard_default, width: 16, height: 34, key_text_size: 16}
+      - {click: Keyboard_default, width: 16, height: 34, key_text_size: 22}
       - {click: Mode_switch, width: 16, height: 34, key_text_size: 16}
       - {click: Hide, width: 20, height: 34, key_text_size: 16}

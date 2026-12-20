@@ -202,6 +202,10 @@
     <string name="hide_input_bar">隐藏输入工具栏</string>
     <string name="hide_key_symbol">隐藏按键符号</string>
     <string name="hide_key_hint">隐藏按键注解</string>
+    <string name="long_press_symbols">长按字母键输入符号</string>
+    <string name="long_press_symbols_summary">长按字母键可输入键帽上标注的符号</string>
+    <string name="number_row">显示数字行</string>
+    <string name="number_row_summary">在全键盘字母键上方增加一行数字键</string>
     <string name="navbar_bkg_none">无背景</string>
     <string name="navbar_bkg_color_only">跟随键盘背景色</string>
     <string name="navbar_bkg_full">键盘背景图片</string>
@@ -215,7 +219,6 @@
     <string name="horizontal">横向</string>
     <string name="vertical">纵向</string>
     <string name="vertical_reverse">纵向倒序</string>
-    <string name="ascii_switch_tips">切换中英文模式时显示提示</string>
     <string name="key_double_tap_timeout">按键连击逾时</string>
     <string name="key_slide_step_size">按键滑动步长</string>
     <string name="horizontal_candidate_style">横向候选词样式</string>
@@ -251,4 +254,6 @@
     <string name="word_segment">分词</string>
     <string name="star_success">收藏成功</string>
     <string name="ignore_system_gesture_insets">忽略系统手势插边</string>
+    <string name="select_input_method">選擇輸入法</string>
+    <string name="no_input_method_to_select">目前沒有可用的輸入法</string>
 </resources>
