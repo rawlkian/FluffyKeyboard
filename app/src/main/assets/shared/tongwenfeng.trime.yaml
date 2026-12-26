@@ -4063,8 +4063,8 @@ preset_keys:
   # trime命令
   Date: {label: 日期, send: FUNCTION, command: date, option: " yyyy-MM-dd "}
   Time: {label: 时间, send: FUNCTION, command: date, option: "HH:mm:ss"} #时间： date 格式
-  TrimeApp: {label: 输入法, send: FUNCTION, command: run, option: "com.osfans.trime"} #运行程序: run 包名
-  TrimeCmp: {label: 输入法设置, send: FUNCTION, command: run, option: "com.osfans.trime/.ui.main.MainActivity"} #运行程序指定组件: run 包名/组件名
+  TrimeApp: {label: 输入法, send: FUNCTION, command: run, option: "com.fluffygrimoire.keyboard"} #运行程序: run 包名
+  TrimeCmp: {label: 输入法设置, send: FUNCTION, command: run, option: "com.fluffygrimoire.keyboard/.ui.main.MainActivity"} #运行程序指定组件: run 包名/组件名
   Homepage: {label: 主页, send: FUNCTION, command: run, option: "https://github.com/osfans/trime"} #查看网页: run 网址
   TrimeWiki: {label: Wiki, send: FUNCTION, command: run, option: "https://github.com/osfans/trime/wiki/trime.yaml-详解"}
   Wiki: {label: 维基, send: FUNCTION, command: run, option: "https://zh.wikipedia.org/wiki/%s"} #搜索网页: %s或者%1$s为当前字符

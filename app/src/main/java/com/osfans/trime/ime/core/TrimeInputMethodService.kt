@@ -60,6 +60,7 @@ import com.osfans.trime.receiver.RimeIntentReceiver
 import com.osfans.trime.util.any
 import com.osfans.trime.util.findSectionFrom
 import com.osfans.trime.util.forceShowSelf
+import com.osfans.trime.util.isNightMode
 import com.osfans.trime.util.monitorCursorAnchor
 import com.osfans.trime.util.styledFloat
 import kotlinx.coroutines.CoroutineScope
@@ -208,8 +209,10 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         if (BuildConfig.DEBUG) {
-            val filter = IntentFilter("com.osfans.trime.debug.SNAPSHOT")
-            filter.addAction("com.osfans.trime.debug.SELECT_SCHEMA")
+            val snapshotAction = "${BuildConfig.APPLICATION_ID}.SNAPSHOT"
+            val selectSchemaAction = "${BuildConfig.APPLICATION_ID}.SELECT_SCHEMA"
+            val filter = IntentFilter(snapshotAction)
+            filter.addAction(selectSchemaAction)
             val receiver =
                 object : android.content.BroadcastReceiver() {
                     override fun onReceive(
@@ -217,7 +220,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
                         intent: android.content.Intent,
                     ) {
                         when (intent.action) {
-                            "com.osfans.trime.debug.SNAPSHOT" -> {
+                            snapshotAction -> {
                                 val file = presentation?.saveSnapshot()
                                     ?: inputView?.takeIf { it.width > 0 && it.height > 0 }?.let { v ->
                                         Timber.i(
@@ -258,7 +261,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
                                 }
                             }
 
-                            "com.osfans.trime.debug.SELECT_SCHEMA" -> {
+                            selectSchemaAction -> {
                                 val id = intent.getStringExtra("id") ?: return
                                 postRimeJob {
                                     Timber.i("Debug select schema '$id' -> ${selectSchema(id)}")
@@ -671,11 +674,18 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
      * https://github.com/fcitx5-android/fcitx5-android/blob/fe3a618c8fd18842305d2f8ec2880fcc67ec1679/app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt#L523-#L547
      */
     override fun onConfigurationChanged(newConfig: Configuration) {
-        postRimeJob { clearComposition() }
+        val diff = lastKnownConfig.diff(newConfig)
+        val nightOnly =
+            diff == ActivityInfo.CONFIG_UI_MODE &&
+            (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) !=
+            (lastKnownConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK)
+        if (!nightOnly) {
+            postRimeJob { clearComposition() }
+        }
+        ColorManager.onSystemNightModeChange(newConfig.isNightMode())
         val keyboardUiModeMask = ActivityInfo.CONFIG_KEYBOARD or
             ActivityInfo.CONFIG_KEYBOARD_HIDDEN or
             ActivityInfo.CONFIG_UI_MODE
-        val diff = lastKnownConfig.diff(newConfig)
         Timber.d("onConfigurationChanged diff=$diff")
         if (diff and keyboardUiModeMask != diff) {
             super.onConfigurationChanged(newConfig)
@@ -947,6 +957,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     ) {
         Timber.d("onStartInputView: restarting=$restarting")
         inputShowRequested = true
+        ColorManager.onSystemNightModeChange(resources.configuration.isNightMode())
         InputFeedbackManager.startInput()
         postRimeJob {
             updateRimeOption(this)

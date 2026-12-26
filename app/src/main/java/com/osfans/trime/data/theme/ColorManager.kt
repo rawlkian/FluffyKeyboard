@@ -15,10 +15,12 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.NinePatchDrawable
 import androidx.annotation.ColorInt
+import androidx.annotation.Keep
 import androidx.collection.LruCache
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.math.MathUtils
 import com.osfans.trime.core.data.DataManager
+import com.osfans.trime.data.prefs.PreferenceDelegateProvider
 import com.osfans.trime.util.ColorUtils
 import com.osfans.trime.util.NinePatchBitmapFactory
 import com.osfans.trime.util.WeakHashSet
@@ -78,8 +80,22 @@ object ColorManager {
         onChangeListeners.forEach { it.onColorChange(requireScope().theme) }
     }
 
+    @Keep
+    private val onSchemePrefChangeListener =
+        PreferenceDelegateProvider.OnChangeListener { key ->
+            if (key == ThemePrefs.FOLLOW_SYSTEM_DAY_NIGHT || key == ThemePrefs.NORMAL_MODE_COLOR) {
+                activateScheme(notify = true)
+            }
+        }
+
+    private var prefListenerRegistered = false
+
     fun init(configuration: Configuration) {
         isNightMode = configuration.isNightMode()
+        if (!prefListenerRegistered) {
+            prefs.registerOnChangeListener(onSchemePrefChangeListener)
+            prefListenerRegistered = true
+        }
         activateScheme(notify = false)
 
         val maxMemory = Runtime.getRuntime().maxMemory() / 1024

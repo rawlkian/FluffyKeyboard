@@ -48,6 +48,9 @@ class PopupDelegate(override val di: DI) : DIAware {
     private val popupKeyHeight by lazy {
         context.dp(theme.style.popupKeyHeight)
     }
+    private val popupGap by lazy {
+        context.dp(8)
+    }
     private val popupRadius by lazy {
         context.dp(theme.style.roundCorner)
     }
@@ -72,7 +75,7 @@ class PopupDelegate(override val di: DI) : DIAware {
         }
     }
 
-    private fun showPopup(viewId: Int, content: String, bounds: Rect) {
+    private fun showPopup(viewId: Int, content: String, bounds: Rect, aboveKey: Boolean = true) {
         showingEntryUi[viewId]?.apply {
             dismissJobs[viewId]?.also {
                 dismissJobs.remove(viewId)?.cancel()
@@ -88,20 +91,24 @@ class PopupDelegate(override val di: DI) : DIAware {
             lastShowTime = System.currentTimeMillis()
             setText(content)
         }
-        placePopup(popup, bounds)
+        placePopup(popup, bounds, aboveKey)
         showingEntryUi[viewId] = popup
     }
 
-    private fun placePopup(ui: PopupEntryUi, bounds: Rect) {
+    private fun placePopup(ui: PopupEntryUi, bounds: Rect, aboveKey: Boolean) {
         val v = ui.root
-        if (v.parent == root) return
         (v.parent as? ViewGroup)?.removeView(v)
         root.apply {
             add(
                 v,
                 lParams(popupWidth, popupHeight) {
-                    // align popup bottom with key border bottom
-                    topMargin = bounds.bottom - popupHeight - popupBottomMargin
+                    topMargin = if (aboveKey) {
+                        // 悬在按键上方，避免被按下的手指挡住
+                        (bounds.top - popupHeight - popupGap).coerceAtLeast(0)
+                    } else {
+                        // 弹出键盘的底板保持与 PopupKeyboardUi 的相对位置
+                        bounds.bottom - popupHeight - popupBottomMargin
+                    }
                     leftMargin = (bounds.left + bounds.right - popupWidth) / 2
                 },
             )
@@ -114,7 +121,13 @@ class PopupDelegate(override val di: DI) : DIAware {
 
     private fun showKeyboard(viewId: Int, keys: List<String>, bounds: Rect) {
         // clear popup preview text         OR create empty popup preview
-        showingEntryUi[viewId]?.setText("") ?: showPopup(viewId, "", bounds)
+        val entry = showingEntryUi[viewId]
+        if (entry != null) {
+            entry.setText("")
+            placePopup(entry, bounds, aboveKey = false)
+        } else {
+            showPopup(viewId, "", bounds, aboveKey = false)
+        }
         reallyShowKeyboard(viewId, keys, bounds)
     }
 

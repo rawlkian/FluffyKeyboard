@@ -135,6 +135,7 @@ preset_color_schemes:
   default:
     name: Fluffy iiSU Light
     author: FluffyKeyboard
+    dark_scheme: default_dark
     text_color: 0xFF4A4F54
     back_color: 0xFFF3F4F5
     border_color: 0xFFC9CDD1
@@ -167,10 +168,47 @@ preset_color_schemes:
     hilited_popup_back_color: 0xFF3E8ED6
     hilited_popup_text_color: 0xFFFFFFFF
 
+  default_dark:
+    name: Fluffy iiSU Dark
+    author: FluffyKeyboard
+    light_scheme: default
+    text_color: 0xFFE8ECF0
+    back_color: 0xFF16191E
+    border_color: 0xFF2A3038
+    keyboard_back_color: 3ds_ribbon_dark.png
+    text_back_color: 0xFF20252C
+    candidate_background: 0xFF1D2128
+    comment_text_color: 0xFF8D97A3
+    key_back_color: 0xFF2B3139
+    key_border_color: 0xFF3D454F
+    key_text_color: 0xFFE8ECF0
+    key_symbol_color: 0xFF95A0AC
+    hilited_key_back_color: 0xFF4E9BDD
+    hilited_key_border_color: 0xFF66B0EA
+    hilited_key_text_color: 0xFFFFFFFF
+    hilited_key_symbol_color: 0xFFDCEBF9
+    off_key_back_color: 0xFF20252C
+    off_key_text_color: 0xFF67717D
+    candidate_text_color: 0xFFE8ECF0
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_back_color: 0xFF3E8ED6
+    candidate_border_color: 0xFF30363F
+    candidate_separator_color: 0x00000000
+    hilited_comment_text_color: 0xCCFFFFFF
+    hilited_text_color: 0xFFF3F6F9
+    hilited_back_color: 0xFF283342
+    preview_back_color: 0xFF333B45
+    preview_text_color: 0xFFF2F4F6
+    popup_back_color: 0xFF2B3139
+    popup_text_color: 0xFFE8ECF0
+    hilited_popup_back_color: 0xFF3E8ED6
+    hilited_popup_text_color: 0xFFFFFFFF
+
   iisu_color:
     name: Fluffy iiSU Color
     author: FluffyKeyboard
     colorful_icons: 1
+    dark_scheme: iisu_color_dark
     text_color: 0xFF4A4F54
     back_color: 0xFFF3F4F5
     border_color: 0xFFC9CDD1
@@ -200,6 +238,43 @@ preset_color_schemes:
     preview_text_color: 0xFF2F2F2F
     popup_back_color: 0xFFFFFFFF
     popup_text_color: 0xFF4A4F54
+    hilited_popup_back_color: 0xFF3E8ED6
+    hilited_popup_text_color: 0xFFFFFFFF
+
+  iisu_color_dark:
+    name: Fluffy iiSU Color Dark
+    author: FluffyKeyboard
+    colorful_icons: 1
+    light_scheme: iisu_color
+    text_color: 0xFFE8ECF0
+    back_color: 0xFF15191F
+    border_color: 0xFF2A3038
+    keyboard_back_color: iisu_night.png
+    text_back_color: 0xFF20252C
+    candidate_background: 0xFF1D2128
+    comment_text_color: 0xFF8D97A3
+    key_back_color: 0xFF262C34
+    key_border_color: 0xFF3A424C
+    key_text_color: 0xFFE8ECF0
+    key_symbol_color: 0xFF95A0AC
+    hilited_key_back_color: 0xFF4E9BDD
+    hilited_key_border_color: 0xFF66B0EA
+    hilited_key_text_color: 0xFFFFFFFF
+    hilited_key_symbol_color: 0xFFDCEBF9
+    off_key_back_color: 0xFF1E232A
+    off_key_text_color: 0xFF67717D
+    candidate_text_color: 0xFFE8ECF0
+    hilited_candidate_text_color: 0xFFFFFFFF
+    hilited_candidate_back_color: 0xFF3E8ED6
+    candidate_border_color: 0xFF30363F
+    candidate_separator_color: 0x00000000
+    hilited_comment_text_color: 0xCCFFFFFF
+    hilited_text_color: 0xFFF3F6F9
+    hilited_back_color: 0xFF283342
+    preview_back_color: 0xFF333B45
+    preview_text_color: 0xFFF2F4F6
+    popup_back_color: 0xFF2B3139
+    popup_text_color: 0xFFE8ECF0
     hilited_popup_back_color: 0xFF3E8ED6
     hilited_popup_text_color: 0xFFFFFFFF
 

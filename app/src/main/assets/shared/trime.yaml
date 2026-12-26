@@ -954,8 +954,8 @@ preset_keys:
   Date: {label: 日期, command: date, option: "yyyy-MM-dd"}
   ChineseDate: {label: 农历, command: date, option: "zh_CN@calendar=chinese"} #农历等日期(>=Android 7.0)：date 语言@calendar=历法 格式。具体参见https://developer.android.com/reference/android/icu/util/Calendar.html
   Time: {label: 时间, command: date, option: "HH:mm:ss"} #时间： date 格式
-  TrimeApp: {label: 输入法, command: run, option: "com.osfans.trime"} #运行程序: run 包名
-  TrimeCmp: {label: 输入法设置, command: run, option: "com.osfans.trime/.ui.main.MainActivity"} #运行程序指定组件: run 包名/组件名
+  TrimeApp: {label: 输入法, command: run, option: "com.fluffygrimoire.keyboard"} #运行程序: run 包名
+  TrimeCmp: {label: 输入法设置, command: run, option: "com.fluffygrimoire.keyboard/.ui.main.MainActivity"} #运行程序指定组件: run 包名/组件名
   Homepage: {label: 主页, command: run, option: "https://github.com/osfans/trime"} #查看网页: run 网址
   CommitHomepage: {label: 网址, commit: https://github.com/osfans/trime} #直接上屏
   Wiki: {label: 维基, command: run, option: "https://zh.wikipedia.org/wiki/%s"} #搜索网页: %s或者%1$s为当前字符
