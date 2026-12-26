@@ -92,8 +92,6 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     /** 键盘是否渲染在副屏 Presentation 里（否则是单屏普通 IME 窗口）。 */
     val isKeyboardOnSecondaryDisplay: Boolean
         get() = presentation != null
-    private var forceNormalMode = false
-    private var modeSwitchedAt = 0L
     private var lastEditorInfo: EditorInfo? = null
 
     /**
@@ -450,70 +448,16 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     /**
      * 输入框在下屏时，系统会把 IME 窗口直接摆到下屏，用普通键盘即可；
      * 只有输入框在上屏时才需要把键盘投到副屏的 Presentation 里。
+     * 注意：Thor ROM 在 ime_show_on_second=1 时总把系统 IME 窗口放在副屏，
+     * 不能用窗口落点判断输入框所在屏幕，否则会误撤回 Presentation 导致键盘消失。
      */
     private fun shouldUseSecondaryPresentation(): Boolean {
-        if (forceNormalMode) return false
         val secondary = SecondaryDisplay.find(this) ?: return false
-        // 本 ROM 没有可用的输入框显示器 API：若 IME 窗口已被系统摆到副屏，
-        // 说明输入框就在下屏，用普通窗口即可，别再叠一层全屏 Presentation。
-        if (imeWindowDisplayId() == secondary.displayId) return false
-        // 显示器未知（-1）时按旧行为走 Presentation，避免上屏输入突然失去键盘
+        // 显示器未知时按旧行为走 Presentation，避免上屏输入突然失去键盘
         return editorDisplayId() != secondary.displayId
     }
 
-    private fun imeWindowDisplayId(): Int? =
-        runCatching { decorView?.display?.displayId }.getOrNull()
-
-    private var modeVerifyAttempts = 0
     private val uiHandler = Handler(Looper.getMainLooper())
-    private val modeVerifyTask =
-        object : Runnable {
-            override fun run() {
-                verifyKeyboardWindowDisplay()
-                modeVerifyAttempts++
-                if (modeVerifyAttempts < 12) uiHandler.postDelayed(this, 250)
-            }
-        }
-
-    /**
-     * 等 IME 窗口挂到屏幕后按实际落点校正模式。
-     * 本 ROM 反射拿不到输入框所在显示器，窗口落点是最可靠的信号。
-     */
-    private fun scheduleModeVerification() {
-        uiHandler.removeCallbacks(modeVerifyTask)
-        modeVerifyAttempts = 0
-        uiHandler.postDelayed(modeVerifyTask, 150)
-    }
-
-    /**
-     * 兜底：按 IME 窗口实际落点纠正模式。
-     * 反射拿不到 token 显示器时，如果窗口被系统摆到了副屏，
-     * 说明输入框就在下屏，撤掉 Presentation 改走普通窗口；切回主屏时恢复。
-     */
-    private fun verifyKeyboardWindowDisplay() {
-        val secondary = SecondaryDisplay.find(this) ?: return
-        val winDisplay = imeWindowDisplayId() ?: return
-        val onSecondary = winDisplay == secondary.displayId
-        val now = SystemClock.uptimeMillis()
-        if (onSecondary && !forceNormalMode) {
-            forceNormalMode = true
-            modeSwitchedAt = now
-            Timber.i("IME window on display $winDisplay; fall back to normal keyboard mode")
-            dismissPresentation()
-            val scope = themeScope ?: return
-            replaceInputViews(scope)
-            currentInputEditorInfo?.let { inputView?.startInput(it, false) }
-            if (inputShowRequested && runCatching { !isInputViewShown() }.getOrDefault(false)) {
-                // 系统可能已经认为键盘收起（应用自带副屏窗口时常见），补一次展示
-                requestShowSelf(0)
-            }
-        } else if (!onSecondary && forceNormalMode && now - modeSwitchedAt > 1500) {
-            forceNormalMode = false
-            modeSwitchedAt = now
-            Timber.i("IME window back on display $winDisplay; restore presentation mode")
-            ensureSecondaryPresentation(startInput = true)
-        }
-    }
 
     private fun dismissPresentation() {
         val target = presentation ?: return
@@ -592,8 +536,6 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         if (startInput) {
             currentInputEditorInfo?.let { inputView?.startInput(it, restarting) }
         }
-        // 窗口挂到屏幕之后再校正模式（多屏定位兜底）
-        scheduleModeVerification()
     }
 
     override fun requestHideSelf(flags: Int) {
@@ -606,7 +548,6 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     private fun clearInputSession() {
         inputShowRequested = false
         inputSession++
-        uiHandler.removeCallbacks(modeVerifyTask)
     }
 
     private fun hideSecondaryPresentation() {
@@ -916,8 +857,6 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
                     replaceInputViews(scope)
                 }
             }
-            // 键盘没有真正展示时不需要做落屏校正
-            if (inputShowRequested) scheduleModeVerification()
         }
     }
 
@@ -981,8 +920,6 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             setExtractViewShown(false)
             ensureSecondaryPresentation(restarting, startInput = presentation == null)
         }
-        // 窗口挂到屏幕上之后再校正一次模式（多屏定位兜底）
-        scheduleModeVerification()
         if (useCandidatesView) {
             if (currentInputConnection?.monitorCursorAnchor() != true) {
                 if (!decorLocationUpdated) {

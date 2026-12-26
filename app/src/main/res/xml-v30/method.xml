@@ -11,11 +11,4 @@ SPDX-License-Identifier: GPL-3.0-or-later
     android:supportsInlineSuggestions="true"
     android:settingsActivity="com.osfans.trime.ui.main.MainActivity">
 
-    <!-- Add default system subtype so we can properly set the icon and label -->
-    <subtype android:label="@string/trime_app_slogan"
-        android:name="@string/trime_app_name"
-        android:icon="@mipmap/ic_app_icon"
-        android:imeSubtypeMode="keyboard"
-        android:imeSubtypeExtraValue="AsciiCapable" />
-
 </input-method>
